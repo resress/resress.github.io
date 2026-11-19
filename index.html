@@ -238,7 +238,7 @@
         <button onclick="setCategory('math')" data-cat="math" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-calculator text-blue-500"></i>
           <span>數學運算</span>
-          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500" id="badge-math">1</span>
+          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500" id="badge-math">2</span>
         </button>
         <button onclick="setCategory('comprehensive')" data-cat="comprehensive" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-person-running text-amber-500"></i>
@@ -852,6 +852,19 @@
         badge: "成語達人"
       },
       {
+        id: "campus-mechanic",
+        title: "校園機關維修隊",
+        subtitle: "三年級數學角與角度 · 三角板直角比一比與機關修理",
+        file: "campus_mechanic.html",
+        category: "math",
+        icon: "fa-ruler-combined",
+        gradient: "from-amber-500 via-orange-600 to-rose-600",
+        shadow: "shadow-orange-500/20",
+        desc: "超好玩的三年級數學角度機關冒險！拿起三角板比一比直角、銳角與鈍角，檢驗零件、巡查校園門扇並修復故障機關，還能一鍵列印實體角卡！",
+        tags: ["三年級數學", "角與角度", "三角板比一比", "直角銳角鈍角", "實體角卡列印", "機關修理"],
+        badge: "全新幾何 📐"
+      },
+      {
         id: "math-multiplication",
         title: "十十乘法戰隊大對抗",
         subtitle: "雙人拔河對決 · 單人冒險挑戰",
@@ -942,7 +955,22 @@
     };
 
     // 從 LocalStorage 載入工具資料 (若無則使用官方預設)
-    let toolsData = JSON.parse(localStorage.getItem('classroom_hub_tools_v8') || 'null');
+    let toolsData = JSON.parse(localStorage.getItem('classroom_hub_tools_v9') || 'null');
+    // 確保校園機關維修隊已加入清單
+    if (toolsData && Array.isArray(toolsData)) {
+      if (!toolsData.some(t => t.id === 'campus-mechanic')) {
+        const mechanicTool = initialDefaultTools.find(t => t.id === 'campus-mechanic');
+        if (mechanicTool) {
+          const mathIdx = toolsData.findIndex(t => t.category === 'math');
+          if (mathIdx !== -1) {
+            toolsData.splice(mathIdx, 0, mechanicTool);
+          } else {
+            toolsData.push(mechanicTool);
+          }
+        }
+      }
+    }
+
     // 確保工具資料完整性並升級連結
     if (toolsData && Array.isArray(toolsData)) {
       toolsData.forEach(t => {
@@ -954,7 +982,7 @@
 
     if (!toolsData || !Array.isArray(toolsData) || toolsData.length === 0) {
       toolsData = JSON.parse(JSON.stringify(initialDefaultTools));
-      localStorage.setItem('classroom_hub_tools_v8', JSON.stringify(toolsData));
+      localStorage.setItem('classroom_hub_tools_v9', JSON.stringify(toolsData));
     }
 
     // 當前狀態管理

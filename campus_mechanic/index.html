@@ -1,0 +1,1606 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b37">
+  <title>校園機關維修隊</title>
+  <style>:root {
+  color-scheme: light;
+  --navy: #102b37;
+  --navy-mid: #19404b;
+  --teal: #087c69;
+  --teal-dark: #075849;
+  --mint: #e4f4ee;
+  --orange: #ffb850;
+  --cream: #f8f6eb;
+  --mist: #eef3f1;
+  --line: #cddbd7;
+  --muted: #3e5961;
+  --warning: #853a20;
+  --radius: 1.1rem;
+  font: 100% / 1.5 system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--navy);
+  background: var(--mist);
+  font-synthesis: none;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+h1, h2, p { margin: 0; }
+button { font: inherit; }
+
+button:focus-visible, canvas:focus-visible {
+  outline: 0.2rem solid #ae4700;
+  outline-offset: 0.2rem;
+}
+
+[tabindex="-1"]:focus { outline: none; }
+
+.topbar {
+  background: var(--navy);
+  border-bottom: 0.24rem solid var(--orange);
+  color: white;
+}
+
+.topbar-inner, .page {
+  width: min(100% - 2.8rem, 95rem);
+  margin-inline: auto;
+}
+
+.topbar-inner {
+  min-height: 4.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: clamp(0.92rem, 1.35vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.brand-mark {
+  width: 1.3rem;
+  height: 1.3rem;
+  display: grid;
+  place-items: center;
+  background: var(--orange);
+  border-radius: 0.26rem;
+}
+
+.brand-mark::after {
+  content: "";
+  width: 0.52rem;
+  height: 0.52rem;
+  border-left: 0.14rem solid var(--navy);
+  border-bottom: 0.14rem solid var(--navy);
+}
+
+.page { padding-block: clamp(1.25rem, 3vw, 2.75rem) 2rem; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.9rem;
+  border: 0.115rem solid transparent;
+  border-radius: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button:disabled { cursor: default; opacity: 0.48; }
+.button-primary { color: white; background: var(--teal); }
+.button-secondary { color: var(--navy); background: white; border-color: var(--line); }
+.button-back { color: white; background: var(--navy-mid); border-color: #55727b; min-height: 2.75rem; }
+.button-back:focus-visible, .hero .button:focus-visible { outline-color: var(--orange); }
+.button-orange { color: var(--navy); background: var(--orange); }
+
+@media (hover: hover) {
+  .button-primary:hover:not(:disabled) { background: var(--teal-dark); }
+  .button-secondary:hover:not(:disabled) { background: var(--mint); border-color: var(--teal); }
+  .button-back:hover { background: #285563; }
+  .button-orange:hover { background: #ffc872; }
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(1rem, 2.8vw, 3rem);
+  min-height: clamp(20rem, 40vw, 32rem);
+  border-radius: 1.6rem;
+  overflow: hidden;
+  background: var(--navy);
+  color: white;
+  box-shadow: 0 0.5rem 1.4rem #102b3718;
+}
+
+.hero-copy { padding: clamp(1.6rem, 5vw, 5.2rem) 0 clamp(1.6rem, 5vw, 5.2rem) clamp(1.6rem, 5vw, 5.2rem); }
+.hero-title { max-width: 9.1em; text-wrap: balance; font-size: clamp(2.4rem, 6.05vw, 5.65rem); line-height: 1.12; font-weight: 900; letter-spacing: 0.025em; }
+.hero-summary { margin-top: 1rem; font-size: clamp(1.13rem, 2.1vw, 1.72rem); color: #d9eee8; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(1.25rem, 2.8vw, 2.5rem); }
+.hero-actions .button { min-height: 3.45rem; font-size: clamp(1.2rem, 1.75vw, 1.4rem); padding-inline: 1.15rem; }
+
+.hero-art {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: calc(100% - clamp(1.6rem, 4vw, 4.8rem));
+  max-width: 31rem;
+  aspect-ratio: 1.16;
+  margin-right: clamp(1.6rem, 4vw, 4.8rem);
+  place-items: center;
+  transform: rotate(-5deg);
+  border: 0.13rem solid #4e8085;
+  border-radius: 1.5rem;
+  background-color: #193f4a;
+  background-image: linear-gradient(#6a929337 1px, transparent 1px), linear-gradient(90deg, #6a929337 1px, transparent 1px);
+  background-size: 12.5% 12.5%;
+  background-position: center;
+  box-shadow: inset 0 0 0 0.5rem #102b37a0, 0.5rem 1.25rem 0 #0b2029;
+}
+
+.hero-art::before, .hero-art::after {
+  position: absolute;
+  width: 0.68rem;
+  height: 0.68rem;
+  border: 0.15rem solid #9bbabe;
+  border-radius: 50%;
+  background: var(--navy);
+  content: "";
+}
+
+.hero-art::before { top: 5%; left: 4.5%; }
+.hero-art::after { bottom: 5%; right: 4.5%; }
+
+.hero-ruler {
+  position: absolute;
+  left: 20%;
+  bottom: 21%;
+  width: 61%;
+  height: 57%;
+  border: clamp(0.72rem, 2.8vw, 2.3rem) solid var(--orange);
+  border-top-width: 0;
+  border-right-width: 0;
+  border-radius: 0.5rem 0 0.6rem 0.55rem;
+  filter: drop-shadow(0.25rem 0.5rem 0 #0e262f);
+}
+
+.hero-ruler::before {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: clamp(0.3rem, 0.8vw, 0.65rem);
+  background: repeating-linear-gradient(90deg, #835620 0 0.13rem, transparent 0.13rem 11%);
+  transform: translateY(100%);
+  content: "";
+}
+
+.hero-ruler::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 22%;
+  aspect-ratio: 1;
+  border: 0.18rem solid #9ae4cb;
+  content: "";
+}
+
+.hero-ray {
+  position: absolute;
+  bottom: 29%;
+  left: 27%;
+  width: 58%;
+  height: 0.25rem;
+  border-radius: 1rem;
+  background: #9ae4cb;
+  transform: rotate(-44deg);
+  transform-origin: left center;
+}
+
+.home-details { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; margin-top: 1.45rem; }
+.home-details .button { font-size: 1.08rem; }
+.progress-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
+.progress-item { display: flex; align-items: center; gap: 0.7rem; min-width: 0; min-height: 4.15rem; padding: 0.65rem 0.85rem; border: 1px solid var(--line); border-radius: 0.75rem; background: white; }
+.progress-index { display: grid; flex: 0 0 auto; place-items: center; width: 2.05rem; height: 2.05rem; background: var(--mint); color: var(--teal-dark); border-radius: 0.45rem; font-weight: 900; }
+.progress-item strong { display: block; font-size: clamp(0.92rem, 1.27vw, 1.16rem); line-height: 1.3; }
+.progress-item small { display: block; color: var(--muted); font-weight: 650; }
+
+.mission-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.mission-kicker { color: var(--teal-dark); font-weight: 850; font-size: clamp(0.94rem, 1.35vw, 1.25rem); letter-spacing: 0.025em; }
+.mission-title { margin-top: 0.12rem; font-size: clamp(1.75rem, 3.15vw, 3.05rem); line-height: 1.18; text-wrap: balance; font-weight: 900; }
+.mission-prompt { margin-top: 0.38rem; color: var(--muted); font-size: clamp(1.04rem, 1.6vw, 1.38rem); font-weight: 650; }
+.mission-counter { flex: 0 0 auto; color: var(--teal-dark); background: var(--mint); border: 1px solid #b9dace; border-radius: 0.55rem; padding: 0.4rem 0.7rem; font-size: clamp(0.92rem, 1.3vw, 1.1rem); font-weight: 850; white-space: nowrap; }
+
+.workbench { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(15rem, 1fr); gap: clamp(0.85rem, 1.8vw, 1.5rem); align-items: start; }
+.board-panel { min-width: 0; overflow: hidden; border: 1px solid #b5c7c4; border-radius: var(--radius); background: white; box-shadow: 0 0.32rem 1rem #102b370e; }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem clamp(0.7rem, 1.8vw, 1.2rem); background: var(--navy); color: white; min-height: 2.7rem; }
+.board-head strong { font-size: clamp(1rem, 1.4vw, 1.2rem); white-space: nowrap; }
+.alignment { font-size: clamp(0.85rem, 1.1vw, 1rem); text-align: right; color: #dceae7; font-weight: 700; }
+.alignment[data-aligned="true"] { color: #abf0d5; }
+.board-surface { padding: 0.6rem; background: #d9e7e2; }
+#board { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0.55rem; touch-action: none; }
+#board:focus-visible { outline-offset: 0.1rem; }
+#board[data-locked="true"] { pointer-events: none; touch-action: auto; }
+.board-controls { padding: 0.75rem clamp(0.7rem, 1.8vw, 1.2rem) 0.9rem; }
+.board-controls p { margin-bottom: 0.65rem; color: var(--muted); font-size: clamp(0.92rem, 1.15vw, 1.08rem); }
+.tool-groups { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+.tool-row .button { min-height: 2.8rem; }
+
+.response-panel { min-width: 0; padding: clamp(0.9rem, 1.9vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: white; box-shadow: 0 0.32rem 1rem #102b370e; }
+.response-panel h2 { margin-bottom: 0.35rem; font-size: clamp(1.25rem, 1.9vw, 1.65rem); line-height: 1.25; font-weight: 850; }
+.response-instruction { color: var(--muted); font-size: clamp(0.98rem, 1.25vw, 1.14rem); }
+.choices { display: grid; gap: 0.5rem; margin-block: 0.85rem; }
+.choice { min-height: 3rem; justify-content: start; background: var(--cream); border-color: #e2ddc8; color: var(--navy); font-size: clamp(1.06rem, 1.45vw, 1.3rem); }
+.choice::before { content: ""; width: 0.96rem; height: 0.96rem; flex: 0 0 auto; border: 0.1rem solid #677b78; border-radius: 50%; }
+.choice[aria-pressed="true"] { background: var(--mint); border-color: var(--teal); color: var(--teal-dark); }
+.choice[aria-pressed="true"]::before { border-color: var(--teal-dark); background: var(--teal); box-shadow: inset 0 0 0 0.15rem white; }
+@media (hover: hover) { .choice:hover:not(:disabled) { border-color: var(--teal); } }
+.answer-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.85rem; }
+.answer-actions .button { flex: 1 1 auto; font-size: clamp(1.02rem, 1.35vw, 1.22rem); }
+
+.feedback { margin-top: 0.85rem; padding: 0.7rem 0.8rem; border-radius: 0.54rem; background: var(--mint); color: var(--teal-dark); font-weight: 740; font-size: clamp(1rem, 1.3vw, 1.15rem); }
+.feedback:empty { display: none; }
+.feedback[data-tone="retry"] { background: #fff0df; color: var(--warning); }
+.feedback[data-tone="hint"] { background: var(--cream); color: #5e481e; }
+.evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
+.evidence li { padding: 0.55rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--mist); color: var(--muted); font-weight: 750; text-align: center; }
+.evidence li[data-checked="true"] { background: var(--mint); color: var(--teal-dark); border-color: #add4c7; }
+.tv .workbench { grid-template-columns: minmax(0, 3fr) minmax(17rem, 1fr); }
+.tv .button { min-height: clamp(3rem, 4.25vw, 4.1rem); font-size: clamp(1.07rem, 1.65vw, 1.45rem); }
+.tv .response-instruction, .tv .feedback { font-size: clamp(1.08rem, 1.55vw, 1.35rem); }
+
+.finish { max-width: 55rem; margin: clamp(0rem, 3vw, 2.5rem) auto 0; padding: clamp(1.3rem, 5vw, 4rem); border-radius: 1.5rem; background: white; box-shadow: 0 0.5rem 1.4rem #102b3712; border-top: 0.45rem solid var(--teal); }
+.finish-heading { font-size: clamp(2rem, 5vw, 4.3rem); line-height: 1.15; margin-bottom: 0.65rem; }
+.finish-copy { color: var(--muted); font-size: clamp(1.13rem, 1.9vw, 1.5rem); }
+.finish .progress-list { margin-block: 1.35rem; }
+.finish-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.4rem; }
+.finish-actions .button { min-height: 3.25rem; font-size: 1.12rem; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (min-width: 57.01rem) and (max-height: 49rem) {
+  .topbar-inner { min-height: 3.2rem; }
+  .page { padding-top: 0.75rem; }
+  .mission-heading { margin-bottom: 0.55rem; }
+  .mission-title { font-size: clamp(1.6rem, 2.6vw, 2.3rem); }
+  .mission-prompt { margin-top: 0.24rem; font-size: clamp(1.02rem, 1.35vw, 1.2rem); }
+  .board-head { min-height: 2.25rem; padding-block: 0.38rem; }
+  .board-surface { padding: 0.4rem; }
+  #board { max-height: clamp(11.25rem, calc(100vh - 20rem), 32rem); }
+  .board-controls { padding-block: 0.45rem 0.6rem; }
+  .board-controls p { margin-bottom: 0.43rem; }
+  .tv .tool-row .button { min-height: 2.8rem; font-size: 1.05rem; }
+}
+
+@media (max-width: 57rem) {
+  .workbench, .tv .workbench { grid-template-columns: minmax(0, 1fr); }
+  .response-panel { padding: 1rem; }
+  .choices { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+  .answer-actions .button { flex: 0 1 auto; }
+}
+
+@media (max-width: 39rem) {
+  .topbar-inner, .page { width: calc(100% - 1.3rem); }
+  .topbar-inner { min-height: 3.65rem; }
+  .hero { grid-template-columns: 1fr; gap: 0.7rem; min-height: auto; }
+  .hero-copy { padding: 1.35rem 1.25rem 0; }
+  .hero-title { max-width: none; }
+  .hero-art { justify-self: center; width: min(56%, 15rem); margin: 0 0 1.8rem; }
+  .hero-ruler { border-width: 0 0 0.8rem 0.8rem; }
+  .home-details { grid-template-columns: minmax(0, 1fr); }
+  .home-details > .button { justify-self: start; }
+  .progress-list { gap: 0.4rem; }
+  .progress-item { gap: 0.35rem; padding: 0.5rem 0.4rem; }
+  .progress-index { width: 1.45rem; height: 1.45rem; font-size: 0.81rem; }
+  .mission-heading { align-items: start; gap: 0.45rem; }
+  .mission-counter { padding: 0.3rem 0.38rem; }
+  .board-surface { padding: 0.35rem; }
+  .tool-row { gap: 0.35rem; }
+  .tool-row .button { padding-inline: 0.52rem; }
+}
+
+@media (max-width: 23rem) {
+  .progress-index { display: none; }
+  .choices { grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); }
+}
+
+#print-card {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  body {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #151515 !important;
+  }
+
+  body > :not(#print-card) {
+    display: none !important;
+  }
+
+  #print-card {
+    display: block;
+    color: #151515;
+    font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    font-size: 12pt;
+    line-height: 1.5;
+  }
+
+  #print-card h1 {
+    font-size: 23pt;
+    margin: 0 0 5mm;
+    line-height: 1.24;
+  }
+
+  #print-card header p {
+    margin: 0 0 2mm;
+  }
+
+  #print-card .student-info {
+    margin-bottom: 4mm;
+  }
+
+  #print-card .paper-question {
+    display: grid;
+    grid-template-columns: 9mm minmax(0, 1fr) 69mm;
+    align-items: center;
+    min-height: 59mm;
+    border-top: .35mm solid #999;
+    break-inside: avoid;
+  }
+
+  #print-card .paper-question h2 {
+    align-self: start;
+    margin: 6mm 0 0;
+    font-size: 16pt;
+  }
+
+  #print-card .paper-question canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2;
+  }
+
+  #print-card .paper-question p {
+    margin: 4mm 0;
+    white-space: nowrap;
+  }
+
+  #print-card footer {
+    margin-top: 1mm;
+    padding-top: 5mm;
+    border-top: .35mm solid #999;
+  }
+}
+</style>
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>維修工作站</span></div>
+        <button id="home-button" class="button button-back" type="button" hidden>回首頁</button>
+      </div>
+    </header>
+    <div id="screen" class="page"></div>
+    <noscript><p class="page">請啟用瀏覽器的 JavaScript，就能開始闖關。</p></noscript>
+  </main>
+  <section id="print-card" aria-label="三角板實體驗收角卡">
+  <header>
+    <h1>校園機關維修隊｜三角板角卡</h1>
+    <p class="student-info">班級：＿＿＿＿　座號：＿＿＿＿　姓名：＿＿＿＿＿＿＿＿</p>
+    <p>用實體三角板比一比。頂點對頂點，一邊貼齊，看另一邊。圈出你的答案。</p>
+  </header>
+  <article class="paper-question">
+    <h2>甲</h2>
+    <canvas width="600" height="300" data-x="264" data-y="156" data-start="-35" data-spread="128" data-length-a="250" data-length-b="116" aria-label="甲角"></canvas>
+    <div><p>它比直角　小 ／ 一樣大 ／ 大</p><p>它是　銳角 ／ 直角 ／ 鈍角</p></div>
+  </article>
+  <article class="paper-question">
+    <h2>乙</h2>
+    <canvas width="600" height="300" data-x="202" data-y="195" data-start="-122" data-spread="90" data-length-a="167" data-length-b="229" aria-label="乙角"></canvas>
+    <div><p>它比直角　小 ／ 一樣大 ／ 大</p><p>它是　銳角 ／ 直角 ／ 鈍角</p></div>
+  </article>
+  <article class="paper-question">
+    <h2>丙</h2>
+    <canvas width="600" height="300" data-x="399" data-y="180" data-start="173" data-spread="53" data-length-a="323" data-length-b="218" aria-label="丙角"></canvas>
+    <div><p>它比直角　小 ／ 一樣大 ／ 大</p><p>它是　銳角 ／ 直角 ／ 鈍角</p></div>
+  </article>
+  <footer>挑一題，指給老師看你把三角板的哪個角、哪一邊貼上去。</footer>
+</section>
+
+  <script>
+(() => {
+  'use strict';
+
+  function angle(id, x, y, start, spread, lengths, label) {
+    return { id, x, y, start, spread, lengths, label, door: Boolean(label) };
+  }
+
+  function inspect(title, item, success) {
+    return {
+      mode: 'inspect', title, items: [item], success,
+      prompt: '用三角板比一比，再把零件分到正確的格子。',
+      hint: '一邊貼齊後，看看題目角的另一邊落在哪裡。',
+    };
+  }
+
+  function find(title, target, answer, items, success) {
+    const names = { acute: '銳角', right: '直角', obtuse: '鈍角' };
+    return {
+      mode: 'find', title, target, answer, items, success,
+      prompt: `找出開成${names[target]}的門，用三角板驗證。`,
+      hint: '門的轉軸就是角的頂點。把三角板的直角朝向門的開口。',
+    };
+  }
+
+  function make(title, target, item, success) {
+    const names = { acute: '銳角', right: '直角', obtuse: '鈍角' };
+    return {
+      mode: 'make', title, target, items: [item], success,
+      prompt: `轉動橘色門板，做出${names[target]}，再用三角板驗收。`,
+      hint: '移動橘色門板，開口就會改變。調好後，再比一次。',
+    };
+  }
+
+  window.AngleLessons = {
+    stages: [
+      {
+        id: 'inspect', name: '驗收零件', description: '比一比，把零件分到正確的格子。',
+        tasks: [
+          inspect('零件入庫', angle('part', 520, 299, -105, 53, [174, 223]),
+            '題目角的另一邊在直角的開口裡。它比直角小，是銳角。'),
+          inspect('斜放的零件', angle('part', 550, 275, 115, 90, [175, 203]),
+            '兩邊都和三角板的直角疊合。角轉了方向，大小還是一樣。'),
+          inspect('短邊的零件', angle('part', 563, 262, -27, 124, [138, 104]),
+            '題目角的另一邊超出直角的開口。它比直角大，是鈍角。'),
+        ],
+      },
+      {
+        id: 'find', name: '巡查校園', description: '看懂門的開口，找出符合任務的那一扇。',
+        tasks: [
+          find('走廊巡查', 'obtuse', 'c', [
+            angle('a', 178, 300, -126, 54, [106, 116], '甲門'),
+            angle('b', 480, 300, -160, 90, [110, 110], '乙門'),
+            angle('c', 765, 300, -152, 131, [107, 121], '丙門'),
+          ], '丙門的開口比三角板的直角大，所以是鈍角。'),
+          find('圖書室巡查', 'acute', 'a', [
+            angle('a', 171, 310, -91, 42, [112, 131], '甲門'),
+            angle('b', 470, 302, -132, 115, [121, 104], '乙門'),
+            angle('c', 762, 310, -145, 90, [103, 113], '丙門'),
+          ], '甲門的開口比三角板的直角小，所以是銳角。'),
+          find('器材室巡查', 'right', 'b', [
+            angle('a', 173, 308, -147, 124, [110, 122], '甲門'),
+            angle('b', 478, 300, -119, 90, [126, 109], '乙門'),
+            angle('c', 754, 306, -142, 55, [122, 103], '丙門'),
+          ], '乙門的兩邊和三角板的直角疊合。它的開口是直角。'),
+        ],
+      },
+      {
+        id: 'make', name: '調整機關', description: '照工單轉動門板，完成後再用三角板驗收。',
+        tasks: [
+          make('把門關小一點', 'acute', angle('hinge', 531, 325, -133, 119, [188, 198], '活動門'),
+            '你把門調成了銳角。只要開口比直角小，就能做出不同大小的銳角。'),
+          make('讓門多開一點', 'obtuse', angle('hinge', 531, 321, -157, 52, [177, 198], '活動門'),
+            '你把門調成了鈍角。你用三角板確認了開口比直角大。'),
+          make('讓門開成直角', 'right', angle('hinge', 527, 316, -128, 125, [188, 189], '活動門'),
+            '你做出了直角。門板和門框剛好與三角板直角的兩邊疊合。'),
+        ],
+      },
+    ],
+    duel: {
+      task: {
+        mode: 'duel', title: '哪一個角張開得比較大？',
+        prompt: '全班先猜，再請同學用三角板比一比甲角和乙角。',
+        items: [
+          { ...angle('left', 202, 339, -79, 47, [223, 214]), label: '甲角' },
+          { ...angle('right', 720, 338, -151, 122, [110, 100]), label: '乙角' },
+        ],
+        answer: 'right',
+        success: '乙角比直角大，甲角比直角小，所以乙角張開得比較大。',
+        hint: '把兩個角各和三角板的直角比一次，再看哪一個開口比較大。',
+      },
+    },
+  };
+})();
+
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const WIDTH = 960;
+  const HEIGHT = 540;
+  const LONG_LEG = 162;
+  const SHORT_LEG = 108;
+  const VERTEX_SNAP = 23;
+  const EDGE_SNAP = 8;
+  // The movable ray has a three-degree detent on each side of a right angle.
+  const OPENING_SNAP = 3;
+  const DEG = Math.PI / 180;
+  const ink = "#203f4c";
+  const teal = "#08776e";
+  const orange = "#cc5a24";
+
+  function clamp(n, low, high) { return Math.max(low, Math.min(high, n)); }
+  function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function angleOf(a, b) { return Math.atan2(b.y - a.y, b.x - a.x) / DEG; }
+  function turn(a) { return ((a % 360) + 360) % 360; }
+  function difference(a, b) { return turn(a - b + 180) - 180; }
+  function point(o, angle, radius) {
+    return { x: o.x + Math.cos(angle * DEG) * radius, y: o.y + Math.sin(angle * DEG) * radius };
+  }
+  function classify(spread) { return spread === 90 ? "right" : spread < 90 ? "acute" : "obtuse"; }
+  function localPoint(p, pose) {
+    const a = -pose.angle * DEG;
+    const x = p.x - pose.x;
+    const y = p.y - pose.y;
+    return { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
+  }
+  function segmentDistance(p, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return distance(p, { x: a.x + t * dx, y: a.y + t * dy });
+  }
+  function line(ctx, a, b, color, width) {
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineCap = "round";
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  function circle(ctx, p, r, fill, stroke, width = 2) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  }
+  function arc(ctx, item, radius, color, width) {
+    ctx.beginPath();
+    ctx.arc(item.x, item.y, radius, item.start * DEG, (item.start + item.spread) * DEG);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  class AngleBoard {
+    constructor(canvas, { onChange } = {}) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.onChange = onChange;
+      this.items = [];
+      this.mode = "inspect";
+      this.board = { x: 113, y: 420, angle: -90 };
+      this.drag = null;
+      this.selectedId = null;
+      this.reveal = false;
+      canvas.style.touchAction = "none";
+      canvas.style.aspectRatio = "16 / 9";
+      if (!canvas.hasAttribute("tabindex")) canvas.tabIndex = 0;
+      if (!canvas.hasAttribute("aria-label")) {
+        canvas.setAttribute("aria-label", "量角工作區。方向鍵移動三角板，按住 Shift 可微調，Enter 將直角頂點移到所選零件。");
+      }
+      canvas.addEventListener("pointerdown", e => this.pointerDown(e));
+      canvas.addEventListener("pointermove", e => this.pointerMove(e));
+      canvas.addEventListener("pointerup", e => this.pointerEnd(e));
+      canvas.addEventListener("pointercancel", e => this.pointerEnd(e));
+      canvas.addEventListener("lostpointercapture", e => this.pointerEnd(e));
+      canvas.addEventListener("keydown", e => this.keyDown(e));
+      if (typeof ResizeObserver !== "undefined") {
+        this.observer = new ResizeObserver(() => this.draw());
+        this.observer.observe(canvas);
+      }
+      window.addEventListener("resize", () => this.draw());
+      this.draw();
+    }
+
+    setTask(task) {
+      this.task = task;
+      this.mode = task.mode;
+      this.reset();
+    }
+    reset() {
+      if (this.drag) {
+        const id = this.drag.pointerId;
+        this.drag = null;
+        if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
+      }
+      this.items = (this.task?.items || []).map(item => ({ ...item }));
+      this.rawOpening = this.items[0]?.spread ?? 90;
+      this.selectedId = this.items.length === 1 ? this.items[0].id : null;
+      this.reveal = false;
+      this.board = this.parkingPlace();
+      this.changed();
+    }
+    parkingPlace() {
+      const places = [
+        { x: 78, y: 450, angle: -90 }, { x: 870, y: 440, angle: 180 },
+        { x: 75, y: 90, angle: 0 }, { x: 880, y: 88, angle: 90 }
+      ];
+      for (const pose of places) {
+        const clear = this.items.every(item => {
+          const ends = this.ends(item);
+          const samples = [item, ...ends, this.labelAt(item),
+            point(item, item.start, item.lengths[0] / 2),
+            point(item, item.start + item.spread, item.lengths[1] / 2)];
+          return samples.every(q => {
+            const p = localPoint(q, pose);
+            return p.x < -28 || p.y < -28 || p.x / LONG_LEG + p.y / SHORT_LEG > 1.45;
+          });
+        });
+        if (clear) return pose;
+      }
+      return places[0];
+    }
+    ends(item) {
+      return [point(item, item.start, item.lengths[0]), point(item, item.start + item.spread, item.lengths[1])];
+    }
+    setSelected(id) {
+      if (id === null || this.items.some(item => item.id === id)) {
+        this.selectedId = id;
+        this.changed();
+      }
+    }
+    moveToSelected() {
+      const item = this.items.find(candidate => candidate.id === this.selectedId);
+      if (!item) return;
+      this.board.x = item.x;
+      this.board.y = item.y;
+      this.changed();
+    }
+    setReveal(value) {
+      this.reveal = Boolean(value);
+      this.draw();
+    }
+    rotate(deltaDegrees) {
+      if (!Number.isFinite(deltaDegrees)) return;
+      this.board.angle = turn(this.board.angle + deltaDegrees);
+      this.changed();
+    }
+    adjustOpening(deltaDegrees) {
+      if (this.mode !== "make" || !this.items.length || !Number.isFinite(deltaDegrees)) return;
+      this.setOpening(this.rawOpening + deltaDegrees);
+    }
+    setOpening(degrees) {
+      this.rawOpening = clamp(degrees, 20, 160);
+      const rounded = Math.round(this.rawOpening);
+      this.items[0].spread = Math.abs(rounded - 90) <= OPENING_SNAP ? 90 : rounded;
+      this.changed();
+    }
+    alignment() {
+      let candidate = null;
+      let best = VERTEX_SNAP;
+      for (const item of this.items) {
+        const d = distance(this.board, item);
+        if (d <= best) { candidate = item; best = d; }
+      }
+      if (!candidate) return { candidate: null, edgeAligned: false, pose: this.board };
+      // Only pair start with start or end with end. Sharing the opposite half-plane
+      // or touching the extension of a ray must never validate the measurement.
+      const starts = [candidate.start, candidate.start + candidate.spread - 90];
+      const closest = Math.abs(difference(starts[0], this.board.angle)) <=
+        Math.abs(difference(starts[1], this.board.angle)) ? starts[0] : starts[1];
+      const edgeAligned = Math.abs(difference(closest, this.board.angle)) <= EDGE_SNAP;
+      const pose = { x: candidate.x, y: candidate.y, angle: edgeAligned ? closest : this.board.angle };
+      return { candidate, edgeAligned, pose };
+    }
+    getState() {
+      const { candidate, edgeAligned } = this.alignment();
+      const measured = this.mode === "make" ? this.items[0] : candidate;
+      return {
+        matchedId: edgeAligned ? candidate.id : null,
+        candidateId: candidate?.id ?? null,
+        selectedId: this.selectedId,
+        vertexAligned: Boolean(candidate),
+        edgeAligned,
+        spread: measured?.spread ?? 0,
+        kind: measured && (this.mode === "make" || edgeAligned) ? classify(measured.spread) : null
+      };
+    }
+    changed() {
+      this.draw();
+      if (this.onChange) this.onChange(this.getState());
+    }
+    frame() {
+      const rect = this.canvas.getBoundingClientRect();
+      const scale = Math.min(rect.width / WIDTH, rect.height / HEIGHT) || 1;
+      return { rect, scale, dx: (rect.width - WIDTH * scale) / 2, dy: (rect.height - HEIGHT * scale) / 2 };
+    }
+    pointerPoint(event) {
+      const { rect, scale, dx, dy } = this.frame();
+      return { x: (event.clientX - rect.left - dx) / scale, y: (event.clientY - rect.top - dy) / scale };
+    }
+    labelAt(item) {
+      const p = point(item, item.start + item.spread / 2 + 180, 45);
+      const half = this.labelWidth(item) / 2;
+      return { x: clamp(p.x, half + 8, WIDTH - half - 8), y: clamp(p.y, 24, HEIGHT - 24) };
+    }
+    labelWidth(item) { return Math.max(34, Array.from(item.label || "").length * 17 + 16); }
+    hitItem(p) {
+      let hit = null;
+      let nearest = 30;
+      for (const item of this.items) {
+        if (item.label) {
+          const label = this.labelAt(item);
+          if (Math.abs(label.x - p.x) <= this.labelWidth(item) / 2 + 5 && Math.abs(label.y - p.y) <= 22) return item;
+        }
+        const [a, b] = this.ends(item);
+        const inside = turn(angleOf(item, p) - item.start) <= item.spread;
+        const gap = inside && distance(item, p) < 67 ? 0 :
+          Math.min(segmentDistance(p, item, a), segmentDistance(p, item, b));
+        if (gap < nearest) { nearest = gap; hit = item; }
+      }
+      return hit;
+    }
+    grip() { return { x: LONG_LEG * 0.61, y: SHORT_LEG * 0.39 }; }
+    controlAt(p) {
+      if (this.mode === "make" && this.items[0] && distance(p, this.ends(this.items[0])[1]) <= 25) return "opening";
+      const local = localPoint(p, this.alignment().pose);
+      if (distance(local, this.grip()) <= 20) return "rotate";
+      if (distance(local, { x: 0, y: 0 }) <= 23 ||
+          (local.x >= -9 && local.y >= -9 && local.x / LONG_LEG + local.y / SHORT_LEG <= 1.13)) return "move";
+      return this.hitItem(p) ? "select" : null;
+    }
+    pointerDown(e) {
+      if (this.drag || (e.button != null && e.button !== 0)) return;
+      const p = this.pointerPoint(e);
+      const type = this.controlAt(p);
+      if (!type) return;
+      e.preventDefault();
+      this.canvas.focus({ preventScroll: true });
+      const pose = this.alignment().pose;
+      this.drag = { type, pointerId: e.pointerId, from: p, x: pose.x, y: pose.y, angle: pose.angle,
+        startAngle: angleOf(pose, p), target: this.hitItem(p) };
+      this.canvas.setPointerCapture(e.pointerId);
+      this.canvas.style.cursor = type === "select" ? "pointer" : "grabbing";
+    }
+    pointerMove(e) {
+      const p = this.pointerPoint(e);
+      const d = this.drag;
+      if (!d) {
+        const type = this.controlAt(p);
+        this.canvas.style.cursor = !type ? "default" : type === "select" ? "pointer" : "grab";
+        return;
+      }
+      if (d.pointerId !== e.pointerId) return;
+      if (d.type === "move") {
+        this.board.x = clamp(d.x + p.x - d.from.x, 12, WIDTH - 12);
+        this.board.y = clamp(d.y + p.y - d.from.y, 12, HEIGHT - 12);
+      } else if (d.type === "rotate") {
+        this.board.angle = turn(d.angle + difference(angleOf(d, p), d.startAngle));
+      } else if (d.type === "opening") {
+        const item = this.items[0];
+        if (distance(p, item) > 12) this.setOpening(90 + difference(angleOf(item, p), item.start + 90));
+        return;
+      } else {
+        return;
+      }
+      this.changed();
+    }
+    pointerEnd(e) {
+      const d = this.drag;
+      if (!d || d.pointerId !== e.pointerId) return;
+      this.drag = null;
+      if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+      this.canvas.style.cursor = "grab";
+      if (e.type === "pointerup" && d.target && (d.type === "select" || d.type === "move") &&
+          distance(this.pointerPoint(e), d.from) < 8) this.setSelected(d.target.id);
+    }
+    keyDown(e) {
+      const step = e.shiftKey ? 3 : 18;
+      const offsets = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (offsets[e.key]) {
+        const [dx, dy] = offsets[e.key];
+        this.board.x = clamp(this.board.x + dx, 12, WIDTH - 12);
+        this.board.y = clamp(this.board.y + dy, 12, HEIGHT - 12);
+      } else if (e.key === "Enter" && this.selectedId != null) {
+        e.preventDefault();
+        this.moveToSelected();
+        return;
+      } else {
+        return;
+      }
+      e.preventDefault();
+      this.changed();
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const { rect, scale, dx, dy } = this.frame();
+      if (!ctx || rect.width < 1 || rect.height < 1) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+      if (this.canvas.width !== w) this.canvas.width = w;
+      if (this.canvas.height !== h) this.canvas.height = h;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#f7f5ec";
+      ctx.fillRect(0, 0, w, h);
+      ctx.setTransform(scale * dpr, 0, 0, scale * dpr, dx * dpr, dy * dpr);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, WIDTH, HEIGHT);
+      ctx.clip();
+      this.paper(ctx);
+      const { pose, candidate, edgeAligned } = this.alignment();
+      this.items.forEach(item => {
+        const matched = edgeAligned && candidate === item;
+        const reveal = this.reveal && (this.mode === "duel" || matched);
+        const baseline = matched ? pose.angle : item.start;
+        this.drawItem(ctx, item, reveal, baseline);
+      });
+      this.drawBoard(ctx, pose);
+      if (this.mode === "make" && this.items[0]) this.drawHandle(ctx, this.ends(this.items[0])[1]);
+      ctx.restore();
+    }
+    paper(ctx) {
+      ctx.fillStyle = "#d2dacf";
+      for (let y = 18; y < HEIGHT; y += 28) {
+        for (let x = 18; x < WIDTH; x += 28) ctx.fillRect(x, y, 1.7, 1.7);
+      }
+      for (const [x, y, sx, sy] of [[15, 15, 1, 1], [945, 15, -1, 1], [15, 525, 1, -1], [945, 525, -1, -1]]) {
+        line(ctx, { x: x + sx * 11, y }, { x, y }, "#adc0b7", 2);
+        line(ctx, { x, y }, { x, y: y + sy * 11 }, "#adc0b7", 2);
+      }
+    }
+    drawComparison(ctx, item, baseline, radius) {
+      const sharedStart = Math.abs(difference(item.start, baseline)) < 0.01;
+      const reference = sharedStart ? baseline + 90 : baseline;
+      const opposite = sharedStart ? item.start + item.spread : item.start;
+      const delta = difference(opposite, reference);
+      if (Math.abs(delta) > 0.01) {
+        ctx.beginPath();
+        ctx.moveTo(item.x, item.y);
+        ctx.arc(item.x, item.y, radius, reference * DEG, (reference + delta) * DEG, delta < 0);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(216,135,41,.24)";
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      line(ctx, item, point(item, reference, radius + 9), teal, 2.6);
+      ctx.restore();
+      const corner1 = point(item, baseline, 17);
+      const corner2 = point(item, baseline + 90, 17);
+      const corner3 = point(corner1, baseline + 90, 17);
+      line(ctx, corner1, corner3, teal, 2.6);
+      line(ctx, corner3, corner2, teal, 2.6);
+    }
+    drawItem(ctx, item, reveal, baseline) {
+      const [a, b] = this.ends(item);
+      const selected = this.items.length > 1 && item.id === this.selectedId;
+      const radius = Math.min(43, Math.min(...item.lengths) * 0.40);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(item.x, item.y);
+      ctx.arc(item.x, item.y, radius, item.start * DEG, (item.start + item.spread) * DEG);
+      ctx.closePath();
+      ctx.fillStyle = selected ? "rgba(210,114,47,.19)" : "rgba(210,114,47,.10)";
+      ctx.fill();
+      if (reveal) this.drawComparison(ctx, item, baseline, radius * 1.5);
+      if (item.door) {
+        line(ctx, item, a, "#75877e", 13);
+        line(ctx, item, a, "#d7d9ca", 8);
+        line(ctx, item, b, ink, 16);
+        line(ctx, item, b, "#edb679", 10);
+        const handle = point(item, item.start + item.spread, item.lengths[1] * .76);
+        circle(ctx, handle, 3, ink);
+      } else {
+        line(ctx, item, a, ink, 6);
+        line(ctx, item, b, ink, 6);
+        circle(ctx, a, 4.5, ink);
+        circle(ctx, b, 4.5, ink);
+      }
+      arc(ctx, item, radius, reveal ? teal : "#b86536", reveal ? 5 : 3);
+      circle(ctx, item, item.door ? 9 : 6.5, "#fff9e8", ink, 3.5);
+      if (item.label) {
+        const label = this.labelAt(item);
+        const kinds = { acute: "銳角", right: "直角", obtuse: "鈍角" };
+        const caption = reveal ? item.label + "・" + kinds[classify(item.spread)] : item.label;
+        const width = reveal ? Array.from(caption).length * 17 + 16 : this.labelWidth(item);
+        label.x = clamp(label.x, width / 2 + 8, WIDTH - width / 2 - 8);
+        ctx.fillStyle = selected ? ink : "#fdfbf2";
+        ctx.strokeStyle = selected ? ink : "#9daea4";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(label.x - width / 2, label.y - 15, width, 30, 6);
+        } else {
+          ctx.rect(label.x - width / 2, label.y - 15, width, 30);
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = selected ? "#fffdf0" : ink;
+        ctx.font = 'bold 17px "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(caption, label.x, label.y + 1);
+      }
+      ctx.restore();
+    }
+    drawBoard(ctx, pose) {
+      ctx.save();
+      ctx.translate(pose.x, pose.y);
+      ctx.rotate(pose.angle * DEG);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(LONG_LEG, 0);
+      ctx.lineTo(0, SHORT_LEG);
+      ctx.closePath();
+      ctx.moveTo(32, 26);
+      ctx.lineTo(32, 62);
+      ctx.lineTo(86, 26);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(61,180,158,.24)";
+      ctx.fill("evenodd");
+      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = teal;
+      ctx.stroke();
+      for (let t = 35; t < LONG_LEG - 8; t += 9) {
+        line(ctx, { x: t, y: 2 }, { x: t, y: t % 18 === 8 ? 11 : 7 }, "#47988a", 1.6);
+      }
+      ctx.beginPath();
+      ctx.moveTo(21, 0);
+      ctx.lineTo(21, 21);
+      ctx.lineTo(0, 21);
+      ctx.strokeStyle = teal;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      circle(ctx, { x: 0, y: 0 }, 12, "#eff9e9", teal, 3);
+      circle(ctx, { x: 0, y: 0 }, 4, teal);
+      const grip = this.grip();
+      circle(ctx, grip, 13, teal, "#f7f5ec", 2.5);
+      ctx.translate(grip.x, grip.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, -160 * DEG, 96 * DEG);
+      ctx.strokeStyle = "#fff9df";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 2.5);
+      ctx.lineTo(-1, 6.5);
+      ctx.lineTo(2.5, 3.7);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawHandle(ctx, p) {
+      circle(ctx, p, 15, orange, "#fffaf0", 3);
+      for (const dx of [-3, 3]) {
+        for (const dy of [-4, 4]) circle(ctx, { x: p.x + dx, y: p.y + dy }, 1.7, "#fffbea");
+      }
+    }
+  }
+  window.AngleBoard = AngleBoard;
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const toRadians = (degrees) => degrees * Math.PI / 180;
+  const diagrams = document.querySelectorAll('#print-card canvas');
+
+  for (const canvas of diagrams) {
+    const context = canvas.getContext('2d');
+    const { x, y, start, spread, lengthA, lengthB } = Object.fromEntries(
+      Object.entries(canvas.dataset).map(([key, value]) => [key, Number(value)])
+    );
+    const startRadians = toRadians(start);
+    const endRadians = toRadians(start + spread);
+
+    context.strokeStyle = '#181818';
+    context.lineWidth = 4;
+    context.lineCap = 'round';
+    context.beginPath();
+    context.moveTo(x + Math.cos(startRadians) * lengthA, y + Math.sin(startRadians) * lengthA);
+    context.lineTo(x, y);
+    context.lineTo(x + Math.cos(endRadians) * lengthB, y + Math.sin(endRadians) * lengthB);
+    context.stroke();
+
+    context.strokeStyle = '#555';
+    context.lineWidth = 2.5;
+    context.beginPath();
+    context.arc(x, y, 55, startRadians, endRadians, false);
+    context.stroke();
+    context.fillStyle = '#181818';
+    context.beginPath();
+    context.arc(x, y, 4, 0, Math.PI * 2);
+    context.fill();
+  }
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const screen = document.querySelector('#screen');
+  const homeButton = document.querySelector('#home-button');
+  const lessons = window.AngleLessons;
+  const storageKey = 'school-angle-workshop-v1';
+
+  if (!lessons?.stages?.length || !lessons.duel?.task || !window.AngleBoard) {
+    screen.textContent = '維修工作站載入失敗。請重新開啟這份遊戲檔案。';
+    return;
+  }
+
+  const sequence = lessons.stages.flatMap((stage, stageIndex) =>
+    stage.tasks.map((task, index) => ({ task, stage, stageIndex, index })));
+  const kinds = { acute: '銳角', right: '直角', obtuse: '鈍角' };
+  const kindChoices = Object.entries(kinds);
+  const rotationStep = 15;
+  const openingStep = 5;
+  let completed = loadProgress();
+  let turn = null;
+  let play = null;
+
+  function loadProgress() {
+    try {
+      const saved = Number(window.localStorage.getItem(storageKey));
+      return Number.isInteger(saved) ? Math.max(0, Math.min(saved, sequence.length)) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveProgress() {
+    completed = Math.max(completed, turn.index + 1);
+    try {
+      window.localStorage.setItem(storageKey, String(completed));
+    } catch {
+      // Keep the current page's progress when browser storage is unavailable.
+    }
+  }
+
+  function button(label, action, style = 'secondary') {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className = `button button-${style}`;
+    element.dataset.action = action;
+    element.textContent = label;
+    return element;
+  }
+
+  function focusHeading(heading, scroll = true) {
+    if (scroll) window.scrollTo(0, 0);
+    heading.focus({ preventScroll: true });
+  }
+
+  function progressList() {
+    const list = document.createElement('ol');
+    list.className = 'progress-list';
+    list.setAttribute('aria-label', '個人闖關進度');
+    lessons.stages.reduce((prior, stage, index) => {
+      const count = Math.min(stage.tasks.length, Math.max(0, completed - prior));
+      const item = document.createElement('li');
+      item.className = 'progress-item';
+      const number = document.createElement('span');
+      number.className = 'progress-index';
+      number.setAttribute('aria-hidden', 'true');
+      number.textContent = count === stage.tasks.length ? '✓' : index + 1;
+      const copy = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = stage.name;
+      const status = document.createElement('small');
+      status.textContent = `已完成 ${count}／${stage.tasks.length}`;
+      copy.append(name, status);
+      item.append(number, copy);
+      list.append(item);
+      return prior + stage.tasks.length;
+    }, 0);
+    return list;
+  }
+
+  function showHome(focus = true) {
+    turn = null;
+    homeButton.hidden = true;
+    screen.innerHTML = `
+      <section class="hero" aria-labelledby="home-heading">
+        <div class="hero-copy">
+          <h1 id="home-heading" class="hero-title" tabindex="-1">校園機關維修隊</h1>
+          <p class="hero-summary">用三角板的直角，修好校園裡的機關。</p>
+          <div class="hero-actions">
+            <button class="button button-orange" type="button" data-action="solo">個人闖關</button>
+            <button class="button button-secondary" type="button" data-action="duel">大電視共玩</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true"><span class="hero-ruler"></span><span class="hero-ray"></span></div>
+      </section>
+      <div class="home-details"></div>`;
+    screen.querySelector('.home-details').append(progressList(), button('列印實體角卡', 'print'));
+    if (focus) focusHeading(screen.querySelector('h1'));
+  }
+
+  function createPlay() {
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <header class="mission-heading">
+        <div>
+          <p class="mission-kicker"></p>
+          <h1 class="mission-title" tabindex="-1"></h1>
+          <p class="mission-prompt"></p>
+        </div>
+        <p class="mission-counter"></p>
+      </header>
+      <div class="workbench">
+        <section class="board-panel" aria-labelledby="board-heading">
+          <header class="board-head">
+            <strong id="board-heading">維修工作臺</strong>
+            <span class="alignment" aria-live="polite" aria-atomic="true"></span>
+          </header>
+          <div class="board-surface">
+            <canvas id="board" width="960" height="540" tabindex="0" aria-label="角度操作畫布" aria-describedby="board-guide keyboard-guide">請使用下方的操作按鈕比對角。</canvas>
+          </div>
+          <div class="board-controls">
+            <p id="board-guide"></p>
+            <span id="keyboard-guide" class="visually-hidden">在畫布上可用方向鍵移動三角板，按 Enter 放到已選角的頂點。畫布下方也有移動、旋轉和重設按鈕。</span>
+            <div class="tool-groups">
+              <div class="tool-row" role="group" aria-label="移動與旋轉三角板">
+                <button class="button button-secondary" type="button" data-action="move">移到頂點</button>
+                <button class="button button-secondary" type="button" data-action="turn-left"><span aria-hidden="true">↶</span> 逆時針</button>
+                <button class="button button-secondary" type="button" data-action="turn-right"><span aria-hidden="true">↷</span> 順時針</button>
+                <button class="button button-secondary" type="button" data-action="reset">重設操作</button>
+              </div>
+              <div class="tool-row opening-controls" role="group" aria-label="調整機關角的開口" hidden>
+                <button class="button button-secondary" type="button" data-action="smaller"><span aria-hidden="true">−</span> 縮小開口</button>
+                <button class="button button-secondary" type="button" data-action="larger"><span aria-hidden="true">＋</span> 張大開口</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="response-panel" aria-labelledby="response-heading">
+          <h2 id="response-heading" tabindex="-1"></h2>
+          <p class="response-instruction"></p>
+          <ul class="evidence" aria-label="比對紀錄" hidden></ul>
+          <div class="choices" role="group" aria-labelledby="response-heading" hidden></div>
+          <div class="answer-actions">
+            <button class="button button-primary" type="button" data-action="check"></button>
+            <button class="button button-secondary" type="button" data-action="hint">提示</button>
+            <button class="button button-orange" type="button" data-action="next" hidden></button>
+          </div>
+          <p class="feedback" role="status" aria-atomic="true"></p>
+        </section>
+      </div>`;
+    const query = (selector) => root.querySelector(selector);
+    return {
+      root,
+      kicker: query('.mission-kicker'),
+      title: query('.mission-title'),
+      prompt: query('.mission-prompt'),
+      counter: query('.mission-counter'),
+      canvas: query('canvas'),
+      alignment: query('.alignment'),
+      controls: query('.board-controls'),
+      opening: query('.opening-controls'),
+      guide: query('#board-guide'),
+      responseTitle: query('#response-heading'),
+      instruction: query('.response-instruction'),
+      evidence: query('.evidence'),
+      choices: query('.choices'),
+      check: query('[data-action="check"]'),
+      hint: query('[data-action="hint"]'),
+      next: query('[data-action="next"]'),
+      feedback: query('.feedback'),
+    };
+  }
+
+  function startSolo(replay = false) {
+    const index = replay || completed === sequence.length ? 0 : completed;
+    openTask({ ...sequence[index], index, mode: 'solo' });
+  }
+
+  function startDuel() {
+    const task = lessons.duel.task;
+    const ordered = [...task.items].sort((first, second) => first.x - second.x);
+    const targets = {
+      left: task.items.find((item) => item.id === 'left') ?? ordered[0],
+      right: task.items.find((item) => item.id === 'right') ?? ordered[1],
+    };
+    openTask({ task, mode: 'duel', phase: 'guess', targets, evidence: new Map() });
+  }
+
+  function openTask(next) {
+    turn = { ...next, choice: null, passed: false };
+    if (!play) play = createPlay();
+    if (!play.root.isConnected) screen.replaceChildren(play.root);
+    if (!play.board) play.board = new window.AngleBoard(play.canvas, { onChange: onBoardChange });
+
+    const isDuel = turn.mode === 'duel';
+    play.root.classList.toggle('tv', isDuel);
+    homeButton.hidden = false;
+    play.kicker.textContent = isDuel ? '大電視共玩' : `第 ${turn.stageIndex + 1} 關 · ${turn.stage.name}`;
+    play.title.textContent = turn.task.title;
+    play.prompt.textContent = turn.task.prompt;
+    play.counter.hidden = isDuel;
+    if (!isDuel) play.counter.textContent = `${turn.index + 1}／${sequence.length} 題`;
+    play.opening.hidden = turn.task.mode !== 'make';
+    play.guide.textContent = turn.task.mode === 'make'
+      ? '拖動橘色門板末端調整開口，再把三角板的直角頂點對準門軸，轉到一邊貼齊。'
+      : '把三角板的直角頂點疊在角的頂點上，再轉到一邊貼齊。';
+    setFeedback('');
+    play.board.setTask(turn.task);
+    play.board.setReveal(false);
+    renderResponse();
+    onBoardChange(play.board.getState());
+    focusHeading(play.title);
+  }
+
+  function setLocked(locked) {
+    play.canvas.dataset.locked = String(locked);
+    play.canvas.tabIndex = locked ? -1 : 0;
+    play.canvas.inert = locked;
+    play.controls.hidden = locked;
+  }
+
+  function itemLabel(item) {
+    return item.label ?? `角 ${item.id}`;
+  }
+
+  function renderChoices(options) {
+    play.choices.hidden = options.length === 0;
+    play.choices.replaceChildren(...options.map(([value, label]) => {
+      const choice = button(label, 'choose');
+      choice.className = 'button choice';
+      choice.dataset.choice = value;
+      choice.setAttribute('aria-pressed', String(turn.choice === value));
+      return choice;
+    }));
+  }
+
+  function renderResponse() {
+    play.check.hidden = false;
+    play.next.hidden = true;
+    play.hint.hidden = false;
+    play.evidence.hidden = true;
+    play.check.textContent = '檢查答案';
+    setLocked(turn.phase === 'guess');
+
+    if (turn.mode === 'duel') {
+      renderDuelResponse();
+      return;
+    }
+
+    if (turn.task.mode === 'inspect') {
+      play.responseTitle.textContent = '為角分類';
+      play.instruction.textContent = '比對開口後，選出角的名稱。';
+      renderChoices(kindChoices);
+    } else if (turn.task.mode === 'find') {
+      play.responseTitle.textContent = '選出正確的角';
+      play.instruction.textContent = '選一個角，再把三角板放上去比對。';
+      renderChoices(turn.task.items.map((item) => [String(item.id), itemLabel(item)]));
+    } else {
+      play.responseTitle.textContent = '調整機關';
+      play.instruction.textContent = '調整開口，用三角板驗證後送出。';
+      play.check.textContent = '檢查機關';
+      renderChoices([]);
+    }
+  }
+
+  function renderDuelResponse() {
+    const left = ['left', itemLabel(turn.targets.left)];
+    const right = ['right', itemLabel(turn.targets.right)];
+    renderChoices([left, right]);
+    if (turn.phase === 'guess') {
+      play.responseTitle.textContent = '全班先猜';
+      play.instruction.textContent = '討論一下，選出全班猜的答案。';
+      play.check.textContent = '開始驗證';
+      play.hint.hidden = true;
+      return;
+    }
+
+    play.evidence.hidden = false;
+    renderEvidence();
+    if (turn.phase === 'demo') {
+      play.responseTitle.textContent = '請一位同學來比對';
+      play.instruction.textContent = '輪流把三角板對齊甲角和乙角。每對齊一個，就登記一次。';
+      play.check.textContent = '登記比對';
+    } else {
+      play.responseTitle.textContent = '全班再選一次';
+      play.instruction.textContent = '根據剛才的比對，哪一個角的開口比較大？';
+      play.check.textContent = '確認答案';
+    }
+  }
+
+  function renderEvidence() {
+    play.evidence.replaceChildren(...['left', 'right'].map((side) => {
+      const checked = turn.evidence.has(side);
+      const item = document.createElement('li');
+      item.dataset.checked = String(checked);
+      item.textContent = `${itemLabel(turn.targets[side])}${checked ? '已比對' : '待比對'}`;
+      return item;
+    }));
+  }
+
+  function onBoardChange(state) {
+    if (!turn || !play || !state || !play.root.isConnected) return;
+
+    if (turn.task.mode === 'find' && !turn.passed) {
+      turn.choice = state.selectedId == null ? null : String(state.selectedId);
+      syncChoice();
+    }
+
+    if (turn.phase === 'demo' && !turn.passed) {
+      turn.choice = duelSide(state.selectedId);
+      syncChoice();
+    }
+
+    const aligned = state.matchedId != null;
+    let status = '把三角板移到頂點';
+    if (turn.phase === 'guess') status = '先觀察兩個角';
+    else if (turn.passed) status = '比對完成';
+    else if (aligned) status = '頂點與一邊已對齊';
+    else if (state.vertexAligned) status = '頂點已對齊，再轉正一邊';
+    play.alignment.dataset.aligned = String((aligned || turn.passed) && turn.phase !== 'guess');
+    if (play.alignment.textContent !== status) play.alignment.textContent = status;
+  }
+
+  function duelSide(id) {
+    if (id === turn.targets.left.id) return 'left';
+    if (id === turn.targets.right.id) return 'right';
+    return null;
+  }
+
+  function syncChoice() {
+    for (const choice of play.choices.children) {
+      const pressed = String(choice.dataset.choice === turn.choice);
+      if (choice.getAttribute('aria-pressed') !== pressed) choice.setAttribute('aria-pressed', pressed);
+    }
+  }
+
+  function choose(value) {
+    turn.choice = value;
+    if (turn.task.mode === 'find') {
+      const selected = turn.task.items.find((item) => String(item.id) === value);
+      play.board.setSelected(selected.id);
+    } else if (turn.phase === 'demo') {
+      play.board.setSelected(turn.targets[value].id);
+    }
+    syncChoice();
+  }
+
+  function setFeedback(message, tone = '') {
+    play.feedback.dataset.tone = tone;
+    if (play.feedback.textContent !== message) play.feedback.textContent = message;
+  }
+
+  function alignmentHint(state, requiredId = null) {
+    if (state.matchedId != null) {
+      return requiredId != null && state.matchedId !== requiredId ? '三角板對齊了另一個角。請移到你選的角，再轉正一邊。' : '';
+    }
+    if (requiredId != null && state.candidateId != null && state.candidateId !== requiredId) {
+      return '請把三角板的直角頂點疊在你選的角的頂點上。';
+    }
+    if (!state.vertexAligned) return '先把三角板的直角頂點疊在角的頂點上。';
+    return '頂點已對齊。轉一轉三角板，讓它的一邊和機關的邊貼齊。';
+  }
+
+  function angleKind(value) {
+    if (value == null) return null;
+    if (typeof value === 'object') return angleKind(value.kind ?? value.spread);
+    if (Object.hasOwn(kinds, value)) return value;
+    const named = kindChoices.find(([, name]) => name === value);
+    if (named) return named[0];
+    if (typeof value !== 'number' && !/^\d+(?:\.\d+)?$/u.test(value)) return null;
+    const spread = Number(value);
+    return spread === 90 ? 'right' : spread < 90 ? 'acute' : 'obtuse';
+  }
+
+  function checkSolo(state) {
+    const { task, choice } = turn;
+    if (task.mode === 'inspect') {
+      const item = task.items.find((candidate) => candidate.id === task.answer) ?? task.items[0];
+      const hint = alignmentHint(state, item.id);
+      if (hint) return setFeedback(hint, 'retry');
+      if (!choice) return setFeedback('角已對齊。請選出它的名稱。', 'retry');
+      if (choice !== angleKind(item.spread)) {
+        return setFeedback('再看看另一條邊。開口比三角板的直角小、一樣大，還是比較大？', 'retry');
+      }
+    } else if (task.mode === 'find') {
+      if (choice == null) return setFeedback('請先選一個角。', 'retry');
+      const item = task.items.find((candidate) => String(candidate.id) === choice);
+      const hint = alignmentHint(state, item.id);
+      if (hint) return setFeedback(hint, 'retry');
+      if (item.id !== task.answer) {
+        return setFeedback('這扇門的開口和任務要求不同。請比一比另一扇門。', 'retry');
+      }
+    } else {
+      const hint = alignmentHint(state, task.items[0].id);
+      if (hint) return setFeedback(hint, 'retry');
+      const target = angleKind(task.target ?? task.answer);
+      if (state.kind !== target) {
+        const smaller = target === 'acute' || (target === 'right' && state.kind === 'obtuse');
+        const direction = smaller ? '把門再關小一點' : '把門再打開一點';
+        return setFeedback(`${direction}，讓開口成為${kinds[target] ?? '題目指定的角'}。`, 'retry');
+      }
+    }
+
+    saveProgress();
+    passTask(task.success ?? '機關通過檢查！');
+  }
+
+  function changeDuelPhase(phase) {
+    turn.phase = phase;
+    turn.choice = null;
+    renderResponse();
+    onBoardChange(play.board.getState());
+    focusHeading(play.responseTitle, false);
+  }
+
+  function checkDuel(state) {
+    if (turn.phase === 'guess') {
+      if (turn.choice == null) return setFeedback('請先選出全班猜的答案。', 'retry');
+      setFeedback('');
+      changeDuelPhase('demo');
+      return;
+    }
+
+    if (turn.phase === 'demo') {
+      const hint = alignmentHint(state);
+      if (hint) return setFeedback(hint, 'retry');
+      const side = duelSide(state.matchedId);
+      if (!side) return setFeedback('請選擇左邊或右邊的角進行比對。', 'retry');
+      if (turn.evidence.has(side)) {
+        return setFeedback('這一邊已登記。請移到另一邊的角，對齊後再登記。', 'retry');
+      }
+      turn.evidence.set(side, state.kind);
+      if (turn.evidence.size === 2) {
+        changeDuelPhase('answer');
+        setFeedback('兩個角都已比對。請再選一次。');
+      } else {
+        renderEvidence();
+        setFeedback(`${itemLabel(turn.targets[side])}已登記。換另一個角試試。`);
+      }
+      return;
+    }
+
+    if (turn.choice == null) return setFeedback('請選出開口比較大的角。', 'retry');
+    if (turn.choice !== turn.task.answer) {
+      return setFeedback('回想剛才的比對，哪個角的開口比三角板的直角更大？', 'retry');
+    }
+    passTask(turn.task.success ?? '右邊的角開口比較大。比一比兩邊張開多少，就能判斷角的大小。');
+  }
+
+  function passTask(message) {
+    turn.passed = true;
+    play.board.setReveal(true);
+    setLocked(true);
+    for (const choice of play.choices.children) choice.disabled = true;
+    play.check.hidden = true;
+    play.hint.hidden = true;
+    play.next.hidden = false;
+    play.next.textContent = turn.mode === 'solo' && turn.index < sequence.length - 1 ? '下一題' : '看完成結果';
+    setFeedback(message);
+    onBoardChange(play.board.getState());
+    play.next.focus({ preventScroll: true });
+  }
+
+  function showFinish() {
+    const mode = turn.mode;
+    const result = turn.task.success;
+    turn = null;
+    screen.innerHTML = `
+      <section class="finish" aria-labelledby="finish-heading">
+        <h1 id="finish-heading" class="finish-heading" tabindex="-1"></h1>
+        <p class="finish-copy"></p>
+        <div class="finish-actions"></div>
+      </section>`;
+    const heading = screen.querySelector('.finish-heading');
+    const copy = screen.querySelector('.finish-copy');
+    const actions = screen.querySelector('.finish-actions');
+    if (mode === 'solo') {
+      heading.textContent = '維修任務完成！';
+      copy.textContent = `你完成了 ${sequence.length} 題，能用三角板的直角分類、找角和調整機關。`;
+      actions.before(progressList());
+      actions.append(button('再玩一次', 'replay', 'primary'));
+    } else {
+      heading.textContent = '全班比對完成！';
+      copy.textContent = result ?? '比較兩條邊張開多少，就能知道哪個角比較大。';
+      actions.append(button('再玩一次', 'duel', 'primary'));
+    }
+    actions.append(button('列印實體角卡', 'print'));
+    focusHeading(heading);
+  }
+
+  function goNext() {
+    if (!turn.passed) return;
+    const index = turn.index + 1;
+    if (turn.mode === 'solo' && index < sequence.length) {
+      openTask({ ...sequence[index], index, mode: 'solo' });
+    } else {
+      showFinish();
+    }
+  }
+
+  function moveToVertex() {
+    if (play.board.getState().selectedId == null) {
+      setFeedback('請先選一個角，再把三角板移到它的頂點。', 'retry');
+      return;
+    }
+    play.board.moveToSelected();
+  }
+
+  const menuActions = {
+    solo: () => startSolo(),
+    replay: () => startSolo(true),
+    duel: startDuel,
+    print: () => window.print(),
+  };
+
+  const taskActions = {
+    choose: (element) => choose(element.dataset.choice),
+    move: moveToVertex,
+    'turn-left': () => play.board.rotate(-rotationStep),
+    'turn-right': () => play.board.rotate(rotationStep),
+    smaller: () => play.board.adjustOpening(-openingStep),
+    larger: () => play.board.adjustOpening(openingStep),
+    reset: () => {
+      setFeedback('');
+      if (turn.task.mode === 'inspect') turn.choice = null;
+      play.board.reset();
+      syncChoice();
+    },
+    hint: () => {
+      const state = play.board.getState();
+      const defaultHint = '觀察另一條邊落在三角板的哪一側，再比較開口。';
+      const hint = turn.phase === 'answer' ? '' : alignmentHint(state);
+      setFeedback(hint || turn.task.hint || defaultHint, 'hint');
+    },
+    check: () => {
+      const state = play.board.getState();
+      if (turn.mode === 'duel') checkDuel(state);
+      else checkSolo(state);
+    },
+  };
+
+  screen.addEventListener('click', (event) => {
+    const element = event.target.closest('button[data-action]');
+    if (!element || element.disabled) return;
+    const action = element.dataset.action;
+    if (Object.hasOwn(menuActions, action)) menuActions[action]();
+    else if (action === 'next' && turn) goNext();
+    else if (turn && !turn.passed && Object.hasOwn(taskActions, action)) taskActions[action](element);
+  });
+
+  homeButton.addEventListener('click', () => showHome());
+  showHome(false);
+})();
+
+</script>
+</body>
+</html>
