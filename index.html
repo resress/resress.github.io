@@ -2,6 +2,10 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>班級小達人智慧教學與互動平台 | Classroom Hub</title>
   <!-- Tailwind CSS -->
@@ -197,7 +201,7 @@
             打造身歷其境的課堂互動與自主學習
           </h2>
           <p class="text-sm sm:text-base text-emerald-50/90 leading-relaxed">
-            整合生字造詞、成語闖關、十十乘法對抗拔河、健體與綜合問答，以及全自動考試計時器與質感黑板聯絡簿。點擊卡片即可直接內嵌使用，亦可開新分頁投影！
+            整合最新【校園機關維修隊 📐】角度冒險、生字造詞、成語闖關、乘法拔河對抗、健體綜合問答，以及全自動考試計時器與質感黑板聯絡簿。點擊卡片即可直接內嵌使用，亦可開新分頁投影！
           </p>
         </div>
 
@@ -696,6 +700,19 @@
         badge: "段考必備 📋"
       },
       {
+        id: "campus-mechanic",
+        title: "校園機關維修隊",
+        subtitle: "三年級數學角與角度 · 三角板直角比一比與機關修理",
+        file: "campus_mechanic.html",
+        category: "math",
+        icon: "fa-ruler-combined",
+        gradient: "from-amber-500 via-orange-600 to-rose-600",
+        shadow: "shadow-orange-500/20",
+        desc: "超好玩的三年級數學角度機關冒險！拿起三角板比一比直角、銳角與鈍角，檢驗零件、巡查校園門扇並修復故障機關，還能一鍵列印實體角卡！",
+        tags: ["三年級數學", "角與角度", "三角板比一比", "直角銳角鈍角", "實體角卡列印", "機關修理"],
+        badge: "🎉 全新上線 📐"
+      },
+      {
         id: "wind-learning",
         title: "風的生字旅行",
         subtitle: "依循步調慢學生字 · 筆順練習與部首探索",
@@ -851,20 +868,7 @@
         tags: ["成語填空", "情境活用", "全班榜單", "四字成語"],
         badge: "成語達人"
       },
-      {
-        id: "campus-mechanic",
-        title: "校園機關維修隊",
-        subtitle: "三年級數學角與角度 · 三角板直角比一比與機關修理",
-        file: "campus_mechanic.html",
-        category: "math",
-        icon: "fa-ruler-combined",
-        gradient: "from-amber-500 via-orange-600 to-rose-600",
-        shadow: "shadow-orange-500/20",
-        desc: "超好玩的三年級數學角度機關冒險！拿起三角板比一比直角、銳角與鈍角，檢驗零件、巡查校園門扇並修復故障機關，還能一鍵列印實體角卡！",
-        tags: ["三年級數學", "角與角度", "三角板比一比", "直角銳角鈍角", "實體角卡列印", "機關修理"],
-        badge: "全新幾何 📐"
-      },
-      {
+            {
         id: "math-multiplication",
         title: "十十乘法戰隊大對抗",
         subtitle: "雙人拔河對決 · 單人冒險挑戰",
@@ -954,36 +958,48 @@
       cyan: { gradient: "from-cyan-500 to-blue-600", shadow: "shadow-cyan-500/20" }
     };
 
-    // 從 LocalStorage 載入工具資料 (若無則使用官方預設)
-    let toolsData = JSON.parse(localStorage.getItem('classroom_hub_tools_v9') || 'null');
-    // 確保校園機關維修隊已加入清單
-    if (toolsData && Array.isArray(toolsData)) {
-      if (!toolsData.some(t => t.id === 'campus-mechanic')) {
-        const mechanicTool = initialDefaultTools.find(t => t.id === 'campus-mechanic');
-        if (mechanicTool) {
-          const mathIdx = toolsData.findIndex(t => t.category === 'math');
-          if (mathIdx !== -1) {
-            toolsData.splice(mathIdx, 0, mechanicTool);
-          } else {
-            toolsData.push(mechanicTool);
-          }
-        }
+        const STORAGE_TOOLS_KEY = 'classroom_hub_tools_v10';
+
+    // 從 LocalStorage 載入工具資料 (依序相容舊版本)
+    let toolsData = JSON.parse(
+      localStorage.getItem(STORAGE_TOOLS_KEY) ||
+      localStorage.getItem('classroom_hub_tools_v9') ||
+      localStorage.getItem('classroom_hub_tools_v8') ||
+      localStorage.getItem('classroom_hub_tools_v7') ||
+      localStorage.getItem('classroom_hub_tools_v6') ||
+      'null'
+    );
+
+    // 若無有效資料則使用官方預設
+    if (!toolsData || !Array.isArray(toolsData) || toolsData.length === 0) {
+      toolsData = JSON.parse(JSON.stringify(initialDefaultTools));
+    } else {
+      // 若已有自訂清單，強制將《校園機關維修隊》置頂於第 2 位
+      const foundIdx = toolsData.findIndex(t => t.id === 'campus-mechanic');
+      const mechanicDef = initialDefaultTools.find(t => t.id === 'campus-mechanic');
+      if (foundIdx === -1) {
+        if (mechanicDef) toolsData.splice(1, 0, mechanicDef);
+      } else if (foundIdx > 2) {
+        // 若在太後面，移到前方第 2 位以確保第一眼就能看到
+        const [item] = toolsData.splice(foundIdx, 1);
+        toolsData.splice(1, 0, item);
       }
     }
 
-    // 確保工具資料完整性並升級連結
-    if (toolsData && Array.isArray(toolsData)) {
-      toolsData.forEach(t => {
-        if (t.id === 'wind-learning') {
-          t.file = 'wind-learning/index.html#class=r8EQC8jpbXFwwxXzOzXTq7uLq79WZkWh';
-        }
-      });
-    }
+    // 確保路徑校正
+    toolsData.forEach(t => {
+      if (t.id === 'wind-learning') {
+        t.file = 'wind-learning/index.html#class=r8EQC8jpbXFwwxXzOzXTq7uLq79WZkWh';
+      }
+      if (t.id === 'campus-mechanic') {
+        t.file = 'campus_mechanic.html';
+        t.badge = '🎉 全新上線 📐';
+      }
+    });
 
-    if (!toolsData || !Array.isArray(toolsData) || toolsData.length === 0) {
-      toolsData = JSON.parse(JSON.stringify(initialDefaultTools));
-      localStorage.setItem('classroom_hub_tools_v9', JSON.stringify(toolsData));
-    }
+    // 儲存至最新存儲鍵
+    localStorage.setItem(STORAGE_TOOLS_KEY, JSON.stringify(toolsData));
+
 
     // 當前狀態管理
     let currentCategory = 'all';
@@ -1662,7 +1678,7 @@
 
     // 儲存至 LocalStorage
     function saveToolsToStorage() {
-      localStorage.setItem('classroom_hub_tools_v6', JSON.stringify(toolsData));
+      localStorage.setItem(STORAGE_TOOLS_KEY, JSON.stringify(toolsData));
     }
 
     // 還原為預設項目
