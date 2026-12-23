@@ -15,9 +15,9 @@ window.PEER_EVAL_CONFIG = {
   // 預設教師端 PIN 碼（建議設定 4 位數字，例如 "1234"，避免學生在平板誤切教師端；留空代表不鎖定）
   DEFAULT_TEACHER_PIN: "1781",
 
-  // 預設開啟身分：'teacher'（教師端）或 'student'（學生端）
-  // 註：透過學生專用 QR Code（網址含 #/student）開啟時，一律會直接進入學生端
-  DEFAULT_MODE: "teacher",
+  // 預設開啟身分：'student'（學生端）或 'teacher'（教師端）
+  // 註：點選右上角「教師端」或開啟 #/teacher 網址並輸入 PIN 碼即可進入教師管理介面
+  DEFAULT_MODE: "student",
 
   // 教師端自動從雲端拉取平板分數的間隔秒數（建議 5 秒）
   POLL_INTERVAL_SECONDS: 5

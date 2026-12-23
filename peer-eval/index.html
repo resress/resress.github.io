@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>班級幹部學生互評系統</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -9,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <!-- 選用外部設定檔（可將 Google Apps Script /exec 網址寫入 config.js 永久生效） -->
-  <script src="./config.js"></script>
+  <script src="./config.js?v=20261223c"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
     body {
@@ -897,7 +900,7 @@
 
       // 應用程式狀態
       let state = {
-        mode: EXTERNAL_CFG.DEFAULT_MODE === 'student' ? 'student' : 'teacher',
+        mode: EXTERNAL_CFG.DEFAULT_MODE === 'teacher' ? 'teacher' : 'student',
         teacherTab: 'results', // 'results' | 'roster' | 'sync'
         classTitle: '七年一班 · 期末幹部表現互評',
         allowSelfEval: true,
