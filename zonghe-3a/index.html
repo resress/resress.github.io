@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff9a3c">
+  <title>115 國小綜合 3 上｜五單元主題闖關測驗</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff9a3c'/%3E%3Cpolygon points='32,10 38.5,24 54,26 42.5,36.5 45.5,52 32,44.5 18.5,52 21.5,36.5 10,26 25.5,24' fill='%23fff8e7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-unit="0">
+  <a class="skip-link" href="#main">跳到主要內容</a>
+
+  <!-- ====================== 頁首列 ====================== -->
+  <header class="app-header" role="banner">
+    <div class="brand">
+      <span class="brand-badge" id="brandBadge" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1 class="brand-title">綜合活動闖關測驗</h1>
+        <p class="brand-sub">115 國小三年級上學期・五單元主題大冒險</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="seat-chip" id="seatChip" hidden>座號 <strong id="seatChipNum">-</strong> 號</span>
+      <button type="button" class="icon-btn" id="btnMute" aria-label="切換音效（目前開啟）" title="音效開關">🔊</button>
+      <button type="button" class="icon-btn subtle" id="btnTeacher" title="教師雲端設定">⚙️ <span class="hide-sm">教師雲端設定</span></button>
+    </div>
+  </header>
+
+  <main id="main" class="app-main" tabindex="-1">
+
+    <!-- ====================== 一、學生入場畫面 ====================== -->
+    <section id="screenWelcome" class="screen" aria-labelledby="welcomeTitle">
+      <div class="welcome-grid">
+        <div class="card hero-card">
+          <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+          <h2 id="welcomeTitle" class="hero-title">歡迎來到綜合闖關島！</h2>
+          <p class="hero-lead">五個單元、五段冒險，一起來挑戰吧！</p>
+          <ul class="rule-list">
+            <li><span class="rule-ico">📝</span>全部 <strong>50 題</strong>：第 <strong>1–25 題</strong>是「是非題」，第 <strong>26–50 題</strong>是「選擇題」。</li>
+            <li><span class="rule-ico">⭐</span>每題 <strong>2 分</strong>，滿分 <strong>100 分</strong>。</li>
+            <li><span class="rule-ico">🎁</span>作答中<strong>不會顯示對錯</strong>，全部答完<strong>交卷後</strong>才會一次公布總分和詳細解析。</li>
+            <li><span class="rule-ico">🔄</span>可以按「上一題」回去檢查，也可以打開「答題總覽」跳到任何一題修改喔！</li>
+          </ul>
+          <div class="unit-legend" id="unitLegend" aria-label="五個單元"></div>
+        </div>
+
+        <div class="card seat-card">
+          <h2 class="card-title">① 選一選你的座號</h2>
+          <p class="card-hint">只要座號就好，不用打名字喔！</p>
+
+          <div class="seat-input-row">
+            <label for="seatInput" class="seat-label">我的座號：</label>
+            <input id="seatInput" class="seat-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="例如 12" aria-describedby="seatError">
+            <span class="seat-unit">號</span>
+          </div>
+          <p id="seatError" class="form-error" role="alert" aria-live="polite"></p>
+
+          <div class="seat-grid" id="seatGrid" role="group" aria-label="座號快捷按鈕 1 到 35 號"></div>
+          <p class="seat-note">座號超過 35 號，請直接在上面的格子輸入（1～99）。</p>
+
+          <div id="resumeBox" class="resume-box" hidden>
+            <p class="resume-title" id="resumeTitle"></p>
+            <div class="resume-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="btnResume">▶ 繼續上次作答</button>
+              <button type="button" class="btn btn-ghost btn-lg" id="btnRestart">🔁 重新開始新測驗</button>
+            </div>
+          </div>
+
+          <div id="startBox" class="start-box">
+            <button type="button" class="btn btn-primary btn-xl" id="btnStart">🚀 開始闖關！</button>
+          </div>
+
+          <div id="lastResultBox" class="last-result-box" hidden>
+            <p id="lastResultText"></p>
+            <button type="button" class="btn btn-soft" id="btnShowLastResult">📊 查看上次成績</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 二、闖關作答畫面 ====================== -->
+    <section id="screenQuiz" class="screen" aria-label="闖關作答" hidden>
+      <!-- 闖關地圖 -->
+      <nav class="map-card card" aria-label="闖關地圖與進度">
+        <div class="map-top">
+          <div class="progress-text" id="progressText" aria-live="polite">已答 0 / 50 題</div>
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+        <div class="stage-row" id="stageRow1" data-stage="1">
+          <div class="stage-label"><span class="stage-flag">第一關</span><span>是非大考驗 <small>(1–25)</small></span></div>
+          <ol class="stage-nodes" id="stageNodes1"></ol>
+        </div>
+        <div class="stage-row" id="stageRow2" data-stage="2">
+          <div class="stage-label"><span class="stage-flag stage-flag-2">第二關</span><span>選擇大挑戰 <small>(26–50)</small></span></div>
+          <ol class="stage-nodes" id="stageNodes2"></ol>
+        </div>
+      </nav>
+
+      <!-- 題目卡 -->
+      <article class="question-card card" id="questionCard" aria-live="polite">
+        <div class="q-head">
+          <div class="q-badge" id="qBadge" aria-hidden="true"></div>
+          <div class="q-head-text">
+            <div class="q-unit" id="qUnit"></div>
+            <div class="q-meta">
+              <span class="q-num" id="qNum"></span>
+              <span class="q-type" id="qType"></span>
+            </div>
+          </div>
+        </div>
+        <h2 class="q-text" id="qText"></h2>
+        <div class="answers" id="answers"></div>
+        <p class="q-tip" id="qTip"></p>
+      </article>
+
+      <!-- 底部操作列 -->
+      <div class="nav-bar">
+        <button type="button" class="btn btn-ghost btn-lg" id="btnPrev">← 上一題</button>
+        <button type="button" class="btn btn-soft btn-lg" id="btnOverview">📋 答題總覽</button>
+        <button type="button" class="btn btn-primary btn-lg" id="btnNext">下一題 →</button>
+      </div>
+      <div class="nav-extra">
+        <label class="switch">
+          <input type="checkbox" id="chkAutoNext">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">選好答案後自動跳下一題</span>
+        </label>
+        <span class="key-hint hide-sm">⌨️ 快捷鍵：是非題 O / X，選擇題 1–4 或 A–D，←→ 換題</span>
+      </div>
+    </section>
+
+    <!-- ====================== 三、成績結算畫面 ====================== -->
+    <section id="screenResult" class="screen" aria-label="成績結算" hidden>
+      <div class="card result-hero" id="resultHero">
+        <div class="result-badge" id="resultBadge" aria-hidden="true"></div>
+        <div class="result-title-wrap">
+          <p class="result-rank" id="resultRank"></p>
+          <p class="result-msg" id="resultMsg"></p>
+        </div>
+        <div class="score-big" aria-label="總分">
+          <span class="score-num" id="scoreNum">0</span>
+          <span class="score-max"> / 100 分</span>
+        </div>
+        <ul class="result-meta">
+          <li>座號 <strong id="resSeat">-</strong> 號</li>
+          <li>答對 <strong id="resCorrect">0</strong> / 50 題</li>
+          <li>作答時間 <strong id="resDuration">-</strong></li>
+        </ul>
+      </div>
+
+      <div class="result-grid">
+        <div class="card sub-score-card">
+          <h3 class="card-title">📊 兩大關卡得分</h3>
+          <div class="sub-scores">
+            <div class="sub-score tf"><span class="sub-name">第一關 是非題</span><span class="sub-val"><strong id="resTf">0</strong> / 50 分</span><span class="sub-detail" id="resTfDetail"></span></div>
+            <div class="sub-score mc"><span class="sub-name">第二關 選擇題</span><span class="sub-val"><strong id="resMc">0</strong> / 50 分</span><span class="sub-detail" id="resMcDetail"></span></div>
+          </div>
+        </div>
+
+        <div class="card unit-chart-card">
+          <h3 class="card-title">🏅 五單元得分長條圖</h3>
+          <div class="unit-chart" id="unitChart"></div>
+          <p class="chart-summary" id="chartSummary"></p>
+        </div>
+      </div>
+
+      <!-- 雲端上傳狀態卡 -->
+      <div class="card cloud-card" id="cloudCard" data-state="none" role="status" aria-live="polite">
+        <div class="cloud-icon" id="cloudIcon" aria-hidden="true"></div>
+        <div class="cloud-body">
+          <p class="cloud-title" id="cloudTitle"></p>
+          <p class="cloud-detail" id="cloudDetail"></p>
+        </div>
+        <div class="cloud-actions">
+          <button type="button" class="btn btn-danger" id="btnRetryUpload" hidden>🔄 重新上傳雲端</button>
+          <button type="button" class="btn btn-soft" id="btnDownloadCsv">📥 下載本機成績備份（CSV）</button>
+        </div>
+      </div>
+
+      <!-- 詳解檢視 -->
+      <section class="card review-card" aria-labelledby="reviewTitle">
+        <div class="review-head">
+          <h3 class="card-title" id="reviewTitle">📖 題目與詳解</h3>
+          <div class="tab-group" role="tablist" aria-label="詳解篩選">
+            <button type="button" class="tab" role="tab" id="tabWrong" aria-selected="true">只看錯題</button>
+            <button type="button" class="tab" role="tab" id="tabAll" aria-selected="false">查看全部 50 題</button>
+          </div>
+        </div>
+        <div id="reviewNotice" class="review-notice" hidden></div>
+        <ol class="review-list" id="reviewList"></ol>
+      </section>
+
+      <div class="result-footer">
+        <button type="button" class="btn btn-primary btn-xl" id="btnRetry">🔁 再挑戰一次</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>題目依據「115 學年度國小綜合活動三年級上學期」課本內容命題。</p>
+  </footer>
+
+  <!-- ====================== 彈窗：通用對話框 ====================== -->
+  <div class="modal-backdrop" id="dialogModal" hidden>
+    <div class="modal dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-art" id="dialogArt" aria-hidden="true"></div>
+      <h2 class="modal-title" id="dialogTitle"></h2>
+      <div class="modal-body" id="dialogBody"></div>
+      <div class="modal-actions" id="dialogActions"></div>
+    </div>
+  </div>
+
+  <!-- ====================== 彈窗：答題總覽 ====================== -->
+  <div class="modal-backdrop" id="overviewModal" hidden>
+    <div class="modal overview" role="dialog" aria-modal="true" aria-labelledby="overviewTitle">
+      <button type="button" class="modal-close" id="btnOverviewClose" aria-label="關閉答題總覽">✕</button>
+      <h2 class="modal-title" id="overviewTitle">📋 答題總覽（答題卡）</h2>
+      <p class="modal-sub" id="overviewSub"></p>
+      <div class="overview-legend">
+        <span class="lg-item"><i class="lg-box answered"></i>已作答</span>
+        <span class="lg-item"><i class="lg-box"></i>還沒作答</span>
+        <span class="lg-item"><i class="lg-box current"></i>目前這題</span>
+      </div>
+      <div class="overview-body" id="overviewBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btnOverviewBack">回到作答</button>
+        <button type="button" class="btn btn-primary" id="btnOverviewSubmit">🚀 檢查並交卷</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== 彈窗：教師雲端設定 ====================== -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <button type="button" class="modal-close" id="btnSettingsClose" aria-label="關閉設定">✕</button>
+      <h2 class="modal-title" id="settingsTitle">⚙️ 教師雲端設定</h2>
+      <p class="modal-sub">貼上老師部署好的 Google Apps Script「網頁應用程式」網址（/exec 結尾），學生交卷後成績就會自動寫入試算表。</p>
+      <label class="field-label" for="gasUrlInput">GAS Web App 網址</label>
+      <input id="gasUrlInput" class="text-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+      <p class="settings-state" id="settingsState" role="status" aria-live="polite"></p>
+      <div class="settings-actions">
+        <button type="button" class="btn btn-primary" id="btnSaveGas">💾 儲存網址</button>
+        <button type="button" class="btn btn-soft" id="btnTestGas">📡 測試連線</button>
+        <button type="button" class="btn btn-ghost" id="btnClearGas">🗑️ 清除網址</button>
+      </div>
+      <hr class="divider">
+      <label class="field-label" for="shareLinkInput">班級測驗分享連結（已附帶雲端網址）</label>
+      <div class="copy-row">
+        <input id="shareLinkInput" class="text-input" type="text" readonly>
+        <button type="button" class="btn btn-soft" id="btnCopyLink">📋 複製連結</button>
+      </div>
+      <p class="modal-hint">把這個連結貼給學生（例如班級群組），學生打開就會自動帶入雲端網址，不用自己設定。</p>
+    </div>
+  </div>
+
+  <!-- ====================== 過場慶祝卡 ====================== -->
+  <div class="transition-overlay" id="transitionOverlay" hidden>
+    <div class="transition-card" role="dialog" aria-modal="true" aria-labelledby="transTitle">
+      <div class="trans-art" id="transArt" aria-hidden="true"></div>
+      <h2 id="transTitle">太棒了！</h2>
+      <p id="transText">已完成全部 25 題是非題，準備進入「選擇大挑戰」！</p>
+      <p class="trans-sub">（別擔心，這裡不會告訴你對或錯，交卷後才會公布喔！）</p>
+      <button type="button" class="btn btn-primary btn-xl" id="btnTransGo">前往第二關 →</button>
+    </div>
+  </div>
+
+  <!-- 單元切換提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 彩帶畫布 -->
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <script src="config.js"></script>
+  <script src="questions.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

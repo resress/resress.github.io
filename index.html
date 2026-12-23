@@ -227,7 +227,7 @@
         <button onclick="setCategory('all')" data-cat="all" class="cat-btn px-4 py-2 rounded-xl bg-emerald-600 text-white shadow-sm font-bold transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-shapes"></i>
           <span>全部項目</span>
-          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-white/20" id="badge-all">18</span>
+          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-white/20" id="badge-all">19</span>
         </button>
         <button onclick="setCategory('games')" data-cat="games" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-gamepad text-amber-500"></i>
@@ -247,7 +247,7 @@
         <button onclick="setCategory('comprehensive')" data-cat="comprehensive" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-person-running text-amber-500"></i>
           <span>健體綜合</span>
-          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500" id="badge-comprehensive">2</span>
+          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500" id="badge-comprehensive">3</span>
         </button>
         <button onclick="setCategory('management')" data-cat="management" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-clipboard-list text-purple-500"></i>
@@ -700,6 +700,19 @@
         badge: "段考必備 📋"
       },
       {
+        id: "zonghe-3a-quiz",
+        title: "綜合活動三上：五單元闖關測驗",
+        subtitle: "115 國小三年級上學期 · 25 是非＋25 選擇雲端自動記分",
+        file: "zonghe-3a/index.html",
+        category: "comprehensive",
+        icon: "fa-compass",
+        gradient: "from-orange-500 via-amber-500 to-rose-500",
+        shadow: "shadow-orange-500/20",
+        desc: "依 115 國小綜合三上課本五單元精編 50 題（先 25 是非、再 25 選擇，每題 2 分滿分 100）！只需選座號闖關，交卷統一公布總分、五單元長條圖與課本詳解，並自動寫入雲端試算表！",
+        tags: ["三年級綜合", "五單元闖關", "50題測驗", "雲端自動記分", "是非選擇"],
+        badge: "🌟 全新測驗 🎯"
+      },
+      {
         id: "campus-mechanic",
         title: "校園機關維修隊",
         subtitle: "三年級數學角與角度 · 三角板直角比一比與機關修理",
@@ -958,11 +971,12 @@
       cyan: { gradient: "from-cyan-500 to-blue-600", shadow: "shadow-cyan-500/20" }
     };
 
-        const STORAGE_TOOLS_KEY = 'classroom_hub_tools_v10';
+        const STORAGE_TOOLS_KEY = 'classroom_hub_tools_v11';
 
     // 從 LocalStorage 載入工具資料 (依序相容舊版本)
     let toolsData = JSON.parse(
       localStorage.getItem(STORAGE_TOOLS_KEY) ||
+      localStorage.getItem('classroom_hub_tools_v10') ||
       localStorage.getItem('classroom_hub_tools_v9') ||
       localStorage.getItem('classroom_hub_tools_v8') ||
       localStorage.getItem('classroom_hub_tools_v7') ||
@@ -974,15 +988,23 @@
     if (!toolsData || !Array.isArray(toolsData) || toolsData.length === 0) {
       toolsData = JSON.parse(JSON.stringify(initialDefaultTools));
     } else {
-      // 若已有自訂清單，強制將《校園機關維修隊》置頂於第 2 位
+      // 若已有自訂清單，強制將《校園機關維修隊》與《綜合活動三上：五單元闖關測驗》置頂於前排
       const foundIdx = toolsData.findIndex(t => t.id === 'campus-mechanic');
       const mechanicDef = initialDefaultTools.find(t => t.id === 'campus-mechanic');
       if (foundIdx === -1) {
         if (mechanicDef) toolsData.splice(1, 0, mechanicDef);
-      } else if (foundIdx > 2) {
-        // 若在太後面，移到前方第 2 位以確保第一眼就能看到
+      } else if (foundIdx > 3) {
         const [item] = toolsData.splice(foundIdx, 1);
         toolsData.splice(1, 0, item);
+      }
+
+      const zongheIdx = toolsData.findIndex(t => t.id === 'zonghe-3a-quiz');
+      const zongheDef = initialDefaultTools.find(t => t.id === 'zonghe-3a-quiz');
+      if (zongheIdx === -1) {
+        if (zongheDef) toolsData.splice(1, 0, zongheDef);
+      } else if (zongheIdx > 2) {
+        const [zItem] = toolsData.splice(zongheIdx, 1);
+        toolsData.splice(1, 0, zItem);
       }
     }
 
@@ -994,6 +1016,10 @@
       if (t.id === 'campus-mechanic') {
         t.file = 'campus_mechanic.html';
         t.badge = '🎉 全新上線 📐';
+      }
+      if (t.id === 'zonghe-3a-quiz') {
+        t.file = 'zonghe-3a/index.html';
+        t.badge = '🌟 全新測驗 🎯';
       }
     });
 
