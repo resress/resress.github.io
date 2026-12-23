@@ -13,7 +13,7 @@ window.PEER_EVAL_CONFIG = {
   GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycby4Y-2QnYlAAwL_3GM0ALtzxgkUCXonjARb3rWID4pspR-wfKmNEf_wZ2PSC-V82N5VGw/exec",
 
   // 預設教師端 PIN 碼（建議設定 4 位數字，例如 "1234"，避免學生在平板誤切教師端；留空代表不鎖定）
-  DEFAULT_TEACHER_PIN: "",
+  DEFAULT_TEACHER_PIN: "1781",
 
   // 預設開啟身分：'teacher'（教師端）或 'student'（學生端）
   // 註：透過學生專用 QR Code（網址含 #/student）開啟時，一律會直接進入學生端

@@ -1061,7 +1061,16 @@
               state.allowSelfEval = typeof parsed.allowSelfEval === 'boolean' ? parsed.allowSelfEval : true;
               state.allowResubmit = typeof parsed.allowResubmit === 'boolean' ? parsed.allowResubmit : true;
               state.autoPoll = typeof parsed.autoPoll === 'boolean' ? parsed.autoPoll : true;
-              state.teacherPin = parsed.teacherPin !== undefined ? parsed.teacherPin : configPin;
+              if (parsed.teacherPinSource === 'manual') {
+                state.teacherPin = String(parsed.teacherPin || '');
+                state.teacherPinSource = 'manual';
+              } else if (configPin) {
+                state.teacherPin = configPin;
+                state.teacherPinSource = 'config';
+              } else {
+                state.teacherPin = String(parsed.teacherPin || '');
+                state.teacherPinSource = state.teacherPin ? 'manual' : 'none';
+              }
 
               const storedUrl = normalizeSyncUrl(parsed.syncUrl);
               if (storedUrl && parsed.syncUrlSource === 'manual') {
@@ -1085,10 +1094,19 @@
           state.roster = DEFAULT_ROSTER.map(s => ({ ...s }));
           state.submissions = {};
           state.teacherPin = configPin;
+          state.teacherPinSource = configPin ? 'config' : 'none';
           if (configSyncUrl) {
             state.syncUrl = configSyncUrl;
             state.syncUrlSource = 'config';
           }
+        }
+
+        try {
+          if (sessionStorage.getItem('class_peer_eval_teacher_unlocked') === 'true') {
+            state.teacherUnlocked = true;
+          }
+        } catch (e) {
+          // 忽略 sessionStorage 錯誤
         }
       }
 
@@ -1103,7 +1121,8 @@
             syncUrl: state.syncUrl,
             syncUrlSource: state.syncUrlSource,
             autoPoll: state.autoPoll,
-            teacherPin: state.teacherPin
+            teacherPin: state.teacherPin,
+            teacherPinSource: state.teacherPinSource || 'none'
           }));
         } catch (e) {
           // 忽略 storage 寫入錯誤
@@ -1702,6 +1721,9 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            layout: {
+              padding: { left: 12, right: 6 }
+            },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -2040,6 +2062,7 @@
             const val = document.getElementById('pinVerifyInput').value;
             if (val === state.teacherPin) {
               state.teacherUnlocked = true;
+              try { sessionStorage.setItem('class_peer_eval_teacher_unlocked', 'true'); } catch (e) {}
               state.mode = 'teacher';
               closeModal();
               renderAll();
@@ -2680,7 +2703,9 @@
         // 教師 PIN 碼設定
         document.getElementById('btnSavePin').addEventListener('click', () => {
           state.teacherPin = document.getElementById('teacherPinInput').value.trim();
+          state.teacherPinSource = 'manual';
           state.teacherUnlocked = true;
+          try { sessionStorage.setItem('class_peer_eval_teacher_unlocked', 'true'); } catch (e) {}
           saveState();
           showToast(state.teacherPin ? '已設定教師端 PIN 碼保護' : '已解除教師端 PIN 碼鎖定');
         });
@@ -2693,6 +2718,7 @@
         // 立即開啟學生作答模式
         document.getElementById('btnLaunchTabletMode').addEventListener('click', () => {
           state.teacherUnlocked = false;
+          try { sessionStorage.removeItem('class_peer_eval_teacher_unlocked'); } catch (e) {}
           state.mode = 'student';
           state.currentStudentSeat = null;
           renderAll();
@@ -2936,7 +2962,24 @@
           state.mode = 'teacher';
         }
 
+        // 若開啟時目標為教師端但設有 PIN 碼且尚未解鎖，先顯示學生端並跳出 PIN 解鎖視窗（防止學生刪掉 #/student 偷看統計）
+        let needPromptTeacherPin = false;
+        if (state.mode === 'teacher' && state.teacherPin && !state.teacherUnlocked) {
+          state.mode = 'student';
+          needPromptTeacherPin = true;
+        }
+
         bindEvents();
+
+        window.addEventListener('hashchange', () => {
+          if (window.location.hash === '#/student') {
+            state.mode = 'student';
+            if (state.currentStudentSeat === 'COMPLETED') state.currentStudentSeat = null;
+            renderAll();
+          } else if (window.location.hash === '#/teacher') {
+            switchToTeacherMode();
+          }
+        });
 
         const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
         if (hasCloud && state.mode === 'student') {
@@ -2951,6 +2994,10 @@
           if (hasCloud) {
             cloudPullAll(true);
           }
+        }
+
+        if (needPromptTeacherPin) {
+          switchToTeacherMode();
         }
       });
     })();
