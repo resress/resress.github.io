@@ -700,6 +700,19 @@
         badge: "段考必備 📋"
       },
       {
+        id: "peer-eval",
+        title: "班級幹部學生互評系統",
+        subtitle: "多平板 QR Code 線上互評 · Google 試算表即時彙整",
+        file: "peer-eval/index.html",
+        category: "management",
+        icon: "fa-award",
+        gradient: "from-indigo-500 via-violet-600 to-purple-600",
+        shadow: "shadow-indigo-500/20",
+        desc: "專為班級幹部期末互評設計！學生平板掃描 QR Code 免登入即可點選座號 1～10 分互評，分數即時同步至 Google 試算表自動計算總分、平均、排名與誰給誰幾分明細矩陣！",
+        tags: ["幹部互評", "多平板同步", "QR Code投影", "Google試算表", "班級日常"],
+        badge: "🏆 全新上線 📱"
+      },
+      {
         id: "health-guardian",
         title: "健康守護隊",
         subtitle: "三年級健康冒險 RPG · 18 關原卷題庫、裝備換裝與大 BOSS 挑戰",
@@ -984,11 +997,12 @@
       cyan: { gradient: "from-cyan-500 to-blue-600", shadow: "shadow-cyan-500/20" }
     };
 
-        const STORAGE_TOOLS_KEY = 'classroom_hub_tools_v12';
+        const STORAGE_TOOLS_KEY = 'classroom_hub_tools_v13';
 
     // 從 LocalStorage 載入工具資料 (依序相容舊版本)
     let toolsData = JSON.parse(
       localStorage.getItem(STORAGE_TOOLS_KEY) ||
+      localStorage.getItem('classroom_hub_tools_v12') ||
       localStorage.getItem('classroom_hub_tools_v11') ||
       localStorage.getItem('classroom_hub_tools_v10') ||
       localStorage.getItem('classroom_hub_tools_v9') ||
@@ -1029,6 +1043,15 @@
         const [hItem] = toolsData.splice(healthIdx, 1);
         toolsData.splice(1, 0, hItem);
       }
+
+      const peerEvalIdx = toolsData.findIndex(t => t.id === 'peer-eval');
+      const peerEvalDef = initialDefaultTools.find(t => t.id === 'peer-eval');
+      if (peerEvalIdx === -1) {
+        if (peerEvalDef) toolsData.splice(1, 0, peerEvalDef);
+      } else if (peerEvalIdx > 2) {
+        const [pItem] = toolsData.splice(peerEvalIdx, 1);
+        toolsData.splice(1, 0, pItem);
+      }
     }
 
     // 確保路徑校正
@@ -1047,6 +1070,10 @@
       if (t.id === 'health-guardian') {
         t.file = 'health-guardian/index.html';
         t.badge = '🛡️ 全新 RPG ✚';
+      }
+      if (t.id === 'peer-eval') {
+        t.file = 'peer-eval/index.html';
+        t.badge = '🏆 全新上線 📱';
       }
     });
 

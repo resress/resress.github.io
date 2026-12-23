@@ -1,0 +1,2959 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>班級幹部學生互評系統</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <!-- 選用外部設定檔（可將 Google Apps Script /exec 網址寫入 config.js 永久生效） -->
+  <script src="./config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .score-btn {
+      transition: all 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+      touch-action: manipulation;
+    }
+    .score-btn:active {
+      transform: scale(0.93);
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spin 1s linear infinite;
+    }
+    .qr-box img,
+    .qr-box canvas {
+      margin: 0 auto;
+      display: block;
+      max-width: 100%;
+      height: auto !important;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="award" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">班級幹部互評系統</h1>
+            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span>單機模式</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block truncate" id="headerClassLabel">七年一班 · 期末幹部表現互評</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Quick QR Projection button (visible in teacher mode) -->
+        <button id="btnHeaderQrModal" type="button"
+          class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">投影 QR Code</span>
+        </button>
+
+        <!-- Mode Switcher -->
+        <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0" aria-label="身分切換">
+          <button id="navStudentBtn" type="button"
+            class="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+            <i data-lucide="tablet" class="w-4 h-4"></i>
+            <span>學生端</span>
+          </button>
+          <button id="navTeacherBtn" type="button"
+            class="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+            <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+            <span>教師端</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== TEACHER VIEW ==================== -->
+    <section id="teacherView" class="hidden space-y-6 fade-in">
+      <!-- Teacher Sub-Navigation & Quick Actions -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start">
+          <button id="tabResultsBtn" type="button"
+            class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>分數統計</span>
+          </button>
+          <button id="tabRosterBtn" type="button"
+            class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>名單與幹部匯入</span>
+          </button>
+          <button id="tabSyncBtn" type="button"
+            class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+            <i data-lucide="wifi" class="w-4 h-4"></i>
+            <span>多平板同步與 QR</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnManualSync" type="button"
+            class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-colors">
+            <i data-lucide="refresh-cw" class="w-4 h-4" id="manualSyncIcon"></i>
+            <span>立即同步雲端</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer select-none">
+            <input id="toggleSelfEval" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>包含自評</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer select-none"
+            title="關閉後，每位座號送出評分即鎖定，學生無法重複修改，需由教師端清除才可重評">
+            <input id="toggleAllowResubmit" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>允許重送修改</span>
+          </label>
+          <button id="btnDemoScores" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>模擬評分</span>
+          </button>
+          <button id="btnExportCsv" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>匯出總表 CSV</span>
+          </button>
+          <button id="btnExportMatrixCsv" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors">
+            <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+            <span>匯出明細矩陣</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloud Status Banner (when not configured) -->
+      <div id="cloudSetupPromptBanner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-off" class="w-5 h-5"></i>
+          </div>
+          <div class="text-xs sm:text-sm text-amber-900">
+            <p class="font-bold">目前為單機模式（尚未連接 Google 試算表）</p>
+            <p class="text-amber-800/90 mt-0.5">若要讓全班學生在各自平板上線給分並自動彙整，請先前往「多平板同步與 QR」貼上 Google Apps Script 網址。</p>
+          </div>
+        </div>
+        <button id="btnGoToSyncSetup" type="button"
+          class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold shrink-0 transition-colors">
+          前往設定雲端同步 →
+        </button>
+      </div>
+
+      <!-- TEACHER TAB 1: RESULTS & ANALYTICS -->
+      <div id="teacherResultsTab" class="space-y-6">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs sm:text-sm font-medium">
+              <span>班級總人數</span>
+              <i data-lucide="users" class="w-4 h-4 text-indigo-500"></i>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="kpiTotalStudents" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">0</span>
+              <span class="text-xs text-slate-500">位學生</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs sm:text-sm font-medium">
+              <span>已完成互評</span>
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="kpiSubmittedCount" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">0</span>
+              <span id="kpiCompletionRate" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 tabular-nums">0%</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs sm:text-sm font-medium">
+              <span>全班平均分數</span>
+              <i data-lucide="trending-up" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="kpiClassAvg" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">—</span>
+              <span class="text-xs text-slate-500">/ 10 分</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs sm:text-sm font-medium">
+              <span>最高平均幹部</span>
+              <i data-lucide="trophy" class="w-4 h-4 text-rose-500"></i>
+            </div>
+            <div class="mt-2 min-w-0">
+              <div id="kpiTopStudent" class="text-lg sm:text-xl font-bold text-slate-900 truncate">—</div>
+              <div id="kpiTopRole" class="text-xs text-slate-500 truncate">尚無評分紀錄</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score Table & Chart Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Score Summary Table -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">幹部互評總分與平均分數</h2>
+                <p class="text-xs text-slate-500 mt-0.5">點選任一學生可查看各座號給分明細（含最高／最低分）</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="sortSelect" class="text-xs text-slate-500 shrink-0">排序：</label>
+                <select id="sortSelect"
+                  class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="seat">依座號由小到大</option>
+                  <option value="avgDesc">依平均分數由高到低</option>
+                  <option value="totalDesc">依總分由高到低</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 text-xs font-semibold text-slate-500 border-b border-slate-200">
+                    <th class="py-3 px-4 w-16">座號</th>
+                    <th class="py-3 px-3">姓名</th>
+                    <th class="py-3 px-3">擔任幹部</th>
+                    <th class="py-3 px-3 text-right">評分數</th>
+                    <th class="py-3 px-3 text-right">總分</th>
+                    <th class="py-3 px-4 text-right">平均分數</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right Column: Chart + Submission Status -->
+          <div class="space-y-6">
+            <!-- Bar Chart Card -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-slate-900">平均分數分布圖</h2>
+                <span class="text-xs text-slate-400">滿分 10 分</span>
+              </div>
+              <div class="relative h-64">
+                <canvas id="scoresChart"></canvas>
+                <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                  <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-2">
+                    <i data-lucide="bar-chart-2" class="w-6 h-6"></i>
+                  </div>
+                  <p class="text-sm font-medium text-slate-600">尚無學生提交評分</p>
+                  <p class="text-xs text-slate-400 mt-1">請投影 QR Code 讓學生用平板評分，或點選上方「模擬評分」測試</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submission Tracker Card -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">各座號平板填答狀態</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">點擊已提交座號可同步清除重評</p>
+                </div>
+                <button id="btnClearAllScores" type="button"
+                  class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors">
+                  清空所有評分
+                </button>
+              </div>
+              <div id="submissionStatusGrid" class="flex flex-wrap gap-2">
+                <!-- Populated by JS -->
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
+                <div class="flex items-center gap-4">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>已提交
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-200 border border-slate-300"></span>未評分
+                  </span>
+                </div>
+                <span id="lastSyncTimeLabel" class="text-[11px] text-slate-400"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEACHER TAB 2: ROSTER & CADRE IMPORT -->
+      <div id="teacherRosterTab" class="hidden space-y-6">
+        <!-- Bidirectional Sheet Sync Bar -->
+        <div id="rosterCloudBar" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm text-indigo-900">
+            <i data-lucide="sheet" class="w-5 h-5 text-indigo-600 shrink-0"></i>
+            <span><strong>已與 Google 試算表雙向連動：</strong>在網頁編輯名單會自動寫入試算表；若您直接在試算表的「班級名單與幹部」修改，請按右側按鈕立即拉回。</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnPullRosterFromCloud" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-white hover:bg-indigo-100 border border-indigo-200 transition-colors flex items-center gap-1.5">
+              <i data-lucide="cloud-download" class="w-4 h-4"></i>
+              <span>從試算表拉取名單</span>
+            </button>
+            <button id="btnPushRosterFromTab" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors flex items-center gap-1.5">
+              <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+              <span>推送名單至試算表</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Batch Import & Single Add -->
+          <div class="lg:col-span-5 space-y-6">
+            <!-- Class Name Setting -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <h2 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <i data-lucide="school" class="w-4 h-4 text-indigo-600"></i>
+                <span>評分活動標題</span>
+              </h2>
+              <div class="flex gap-2">
+                <input id="classTitleInput" type="text" placeholder="例如：七年一班 · 期末幹部表現互評"
+                  class="flex-1 text-sm border border-slate-200 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button id="btnSaveClassTitle" type="button"
+                  class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition-colors shrink-0">
+                  儲存
+                </button>
+              </div>
+            </div>
+
+            <!-- Batch Import Card -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4 text-indigo-600"></i>
+                  <span>批次匯入名單與幹部</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">
+                  每行一筆，格式為 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">座號, 姓名, 幹部名稱</code>（支援逗號、Tab 或空白分隔，可直接從 Excel／Google 試算表複製貼上）
+                </p>
+              </div>
+
+              <textarea id="batchImportInput" rows="7"
+                placeholder="1, 陳冠宇, 班長&#10;2, 林佳穎, 副班長&#10;3, 黃柏翰, 風紀股長&#10;4, 張雅婷, 學藝股長"
+                class="w-full text-sm font-mono border border-slate-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50/50"></textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer transition-colors">
+                  <i data-lucide="upload" class="w-4 h-4"></i>
+                  <span>上傳 CSV 檔案</span>
+                  <input id="csvFileInput" type="file" accept=".csv,.txt" class="hidden" />
+                </label>
+
+                <div class="flex items-center gap-2">
+                  <button id="btnImportAppend" type="button"
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+                    加入現有名單
+                  </button>
+                  <button id="btnImportReplace" type="button"
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
+                    覆蓋匯入名單
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Single Add Form -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <h2 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i>
+                <span>單筆新增學生</span>
+              </h2>
+              <form id="addStudentForm" class="grid grid-cols-12 gap-2.5">
+                <div class="col-span-3">
+                  <label for="addSeat" class="block text-xs font-medium text-slate-600 mb-1">座號</label>
+                  <input id="addSeat" type="number" min="1" max="99" required placeholder="11"
+                    class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+                </div>
+                <div class="col-span-4">
+                  <label for="addName" class="block text-xs font-medium text-slate-600 mb-1">姓名</label>
+                  <input id="addName" type="text" required placeholder="王小明"
+                    class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div class="col-span-5">
+                  <label for="addRole" class="block text-xs font-medium text-slate-600 mb-1">擔任幹部</label>
+                  <input id="addRole" type="text" required placeholder="環保股長"
+                    class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div class="col-span-12 pt-1">
+                  <button type="submit"
+                    class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>新增至名單</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Current Roster Table -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">目前班級名單（<span id="rosterCountBadge" class="tabular-nums">0</span> 人）</h2>
+                <p class="text-xs text-slate-500 mt-0.5">可直接修改幹部名稱或刪除成員（雲端模式會自動同步至試算表）</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btnLoadSampleRoster" type="button"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                  重載範例名單
+                </button>
+                <button id="btnClearRoster" type="button"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors">
+                  清空名單
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 text-xs font-semibold text-slate-500 border-b border-slate-200">
+                    <th class="py-3 px-4 w-20">座號</th>
+                    <th class="py-3 px-3">姓名</th>
+                    <th class="py-3 px-3">擔任幹部</th>
+                    <th class="py-3 px-4 text-right w-24">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="rosterTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEACHER TAB 3: MULTI-TABLET SYNC & QR CODE -->
+      <div id="teacherSyncTab" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Cloud Sync Setup (7 cols) -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Google 試算表雲端即時同步</span>
+                  </h2>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                    串接 <strong class="text-slate-700">Google Apps Script 網頁應用程式（/exec）</strong>，全班平板免登入 Google 帳號即可送出，資料直接寫入 Google 試算表並自動計算總分與給分矩陣（亦相容 Firebase Realtime Database）。
+                  </p>
+                </div>
+                <button id="btnShowGasGuide" type="button"
+                  class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors">
+                  設定步驟說明
+                </button>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label for="syncEndpointInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Google Apps Script 網頁應用程式網址（結尾為 /exec）</label>
+                  <input id="syncEndpointInput" type="url"
+                    placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                    class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
+                  <p id="configSourceHint" class="hidden text-[11px] text-emerald-700 mt-1.5 font-medium">
+                    ✓ 目前已由 config.js 自動載入預設雲端網址。
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+                    <input id="toggleAutoPoll" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                    <span>教師端每 <span id="pollIntervalLabel">5</span> 秒自動接收平板分數</span>
+                  </label>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnDisableSync" type="button"
+                      class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                      恢復單機模式
+                    </button>
+                    <button id="btnSaveSyncConfig" type="button"
+                      class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors flex items-center gap-1.5">
+                      <i data-lucide="plug-zap" class="w-4 h-4"></i>
+                      <span>儲存並從試算表同步</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="syncStatusBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <span id="syncStatusText">目前為「單機模式」，評分僅儲存於本機瀏覽器。</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="btnPullFromCloudSyncTab" type="button"
+                    class="hidden px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-semibold text-sky-700 transition-colors">
+                    從雲端拉取
+                  </button>
+                  <button id="btnPushRosterToCloud" type="button"
+                    class="hidden px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-semibold text-indigo-700 transition-colors">
+                    推送本機名單至雲端
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Offline / Manual Code Merge Card -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="package-plus" class="w-5 h-5 text-emerald-600"></i>
+                <span>離線平板代碼匯整（斷網備援）</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500">
+                若上課時有平板 Wi-Fi 斷線無法回傳，學生可點「複製離線代碼」傳給老師，貼在下方即可一次合併計算（若已連接 Google 試算表，也會自動一併寫入試算表）。
+              </p>
+              <textarea id="mergeCodesInput" rows="4"
+                placeholder='貼上學生平板產生的評分代碼（每行一筆，例如：{"seat":1,"scores":{"1":9,"2":8}}）'
+                class="w-full text-xs font-mono border border-slate-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"></textarea>
+              <div class="flex justify-end">
+                <button id="btnMergeCodes" type="button"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors">
+                  合併匯入評分代碼
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: QR Code + Tablet Security (5 cols) -->
+          <div class="lg:col-span-5 space-y-6">
+            <!-- Student QR Code & Link Card -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="qr-code" class="w-5 h-5 text-indigo-600"></i>
+                  <span>學生平板掃描 QR Code</span>
+                </h2>
+                <span id="qrShortBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">精簡短網址</span>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2">
+                <div id="inlineQrContainer" class="qr-box bg-white p-3 rounded-xl border border-slate-200 shadow-xs min-h-[184px] min-w-[184px] flex items-center justify-center"></div>
+                <p id="studentLinkPreviewHint" class="hidden text-[11px] text-amber-700 font-medium text-center">
+                  ⚠️ 目前為本機檔案預覽（file://），請上傳至 GitHub Pages 或班級網站後再讓平板掃描。
+                </p>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <input id="studentShareLinkInput" type="text" readonly
+                  class="w-full bg-transparent text-xs font-mono text-slate-700 focus:outline-none select-all" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btnCopyStudentLink" type="button"
+                  class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  <span>複製學生連結</span>
+                </button>
+                <button id="btnOpenFullscreenQr" type="button"
+                  class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                  <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                  <span>大螢幕投影 QR</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Teacher PIN Lock -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="lock" class="w-5 h-5 text-amber-500"></i>
+                <span>平板防誤觸保護（教師 PIN 碼）</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500">
+                設定後，學生在平板點選右上角「教師端」需輸入密碼才可進入，避免偷看統計或誤改名單（也可寫入 <code class="bg-slate-100 px-1 rounded">config.js</code> 全班生效）。
+              </p>
+              <div class="flex items-center gap-2">
+                <input id="teacherPinInput" type="password" maxlength="8" placeholder="設定 PIN 碼（留空代表不鎖定）"
+                  class="flex-1 text-sm border border-slate-200 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+                <button id="btnSavePin" type="button"
+                  class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors shrink-0">
+                  套用
+                </button>
+              </div>
+              <button id="btnLaunchTabletMode" type="button"
+                class="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span>將此裝置立即切換為學生作答畫面</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STUDENT VIEW ==================== -->
+    <section id="studentView" class="fade-in">
+
+      <!-- STATE A: Student Seat Number Login -->
+      <div id="studentLoginScreen" class="max-w-lg mx-auto mt-2 sm:mt-8">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="text-center space-y-2">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+              <i data-lucide="tablet" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">平板學生座號登入</h2>
+            <p class="text-sm text-slate-500" id="studentLoginSubtitle">請點選你的座號，或手動輸入座號開始進行班級幹部互評（1～10 分）</p>
+          </div>
+
+          <!-- Initial Cloud Loading State (prevents flashing default sample roster) -->
+          <div id="studentInitialLoading" class="hidden py-8 text-center space-y-3">
+            <div class="w-10 h-10 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin-slow mx-auto"></div>
+            <p class="text-sm font-semibold text-slate-700">正在從雲端載入班級名單與幹部資料…</p>
+            <p class="text-xs text-slate-400">請稍候 1～2 秒</p>
+          </div>
+
+          <!-- Seat Picker Body -->
+          <div id="studentLoginBody" class="space-y-6">
+            <!-- Quick Seat Picker (Primary on Tablet) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <p class="text-xs font-semibold text-slate-500">點選你的座號立即登入</p>
+                <button id="btnStudentRefreshRoster" type="button"
+                  class="hidden text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                  <span>更新最新名單</span>
+                </button>
+              </div>
+              <div id="quickSeatList" class="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <form id="studentLoginForm" class="pt-4 border-t border-slate-100 space-y-3">
+              <label for="loginSeatInput" class="block text-xs font-semibold text-slate-500 text-center">或手動輸入座號</label>
+              <div class="flex gap-2">
+                <input id="loginSeatInput" type="number" min="1" max="99" required placeholder="輸入座號"
+                  class="flex-1 text-center text-xl font-bold tracking-wider tabular-nums border-2 border-slate-200 rounded-2xl py-3 px-4 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all" />
+                <button type="submit"
+                  class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-base shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0">
+                  <span>進入互評表單</span>
+                  <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+              </div>
+              <p id="loginErrorMsg" class="hidden text-xs font-medium text-rose-600 text-center"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE B: Student Scoring Interface -->
+      <div id="studentScoringScreen" class="hidden space-y-5 pb-28">
+        <!-- Logged-in Student Banner -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div id="currentStudentSeatBadge"
+              class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center tabular-nums shrink-0 shadow-sm">
+              01
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="currentStudentName" class="text-lg font-bold text-slate-900">陳冠宇</h2>
+                <span id="currentStudentRole" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">班長</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">請在平板上直接點擊分數：<span class="font-semibold text-slate-700">1（待加強）～ 10（非常優秀）</span></p>
+            </div>
+          </div>
+
+          <button id="btnStudentLogout" type="button"
+            class="self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors shrink-0">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>切換座號</span>
+          </button>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
+            <span class="font-semibold text-slate-700">評分完成進度</span>
+            <span id="scoringProgressText" class="font-bold text-indigo-600 tabular-nums">0 / 0 人</span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="scoringProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Scoring Cards List -->
+        <div id="scoringListContainer" class="space-y-3.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Sticky Bottom Submit Bar -->
+        <div class="fixed bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div id="bottomBarStatus" class="text-sm sm:text-base font-semibold text-slate-800 truncate">尚餘 0 位未評分</div>
+              <button id="btnJumpUnrated" type="button" class="text-xs sm:text-sm font-medium text-indigo-600 hover:underline hidden">
+                跳至下一位未評分同學 →
+              </button>
+            </div>
+            <button id="btnSubmitEvaluation" type="button"
+              class="px-7 py-3 rounded-2xl font-semibold text-sm sm:text-base transition-all flex items-center gap-2 shrink-0 shadow-sm">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>送出評分</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE C: Submission Complete Screen -->
+      <div id="studentCompleteScreen" class="hidden max-w-md mx-auto mt-6 sm:mt-12">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-7 sm:p-8 text-center space-y-5">
+          <div id="completeIconBox" class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h2 id="completeHeading" class="text-2xl font-bold text-slate-900">評分已成功送出！</h2>
+            <p id="completeSummaryText" class="text-sm text-slate-500">感謝你的認真評分，系統已即時傳送至教師端彙整。</p>
+          </div>
+
+          <!-- Retry Box (shown ONLY when cloud upload failed due to Wi-Fi drop etc.) -->
+          <div id="retryUploadBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-left space-y-3">
+            <div class="flex items-start gap-2.5 text-rose-800">
+              <i data-lucide="wifi-off" class="w-5 h-5 shrink-0 mt-0.5 text-rose-600"></i>
+              <div class="text-xs sm:text-sm">
+                <p class="font-bold">尚未傳送到老師的試算表！</p>
+                <p id="retryErrorDetail" class="text-rose-700 mt-0.5">可能是教室網路暫時中斷，你的分數已安全暫存在平板上，請點擊下方按鈕重試。</p>
+              </div>
+            </div>
+            <button id="btnRetryCloudUpload" type="button"
+              class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>立即重新傳送至老師端</span>
+            </button>
+          </div>
+
+          <!-- Offline shareable code box (shown when offline mode or upload failed) -->
+          <div id="offlineCodeBox" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-600">離線備援評分代碼（可傳給老師匯入）</span>
+              <button id="btnCopySubmissionCode" type="button"
+                class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                複製代碼
+              </button>
+            </div>
+            <p id="submissionCodePreview" class="text-[11px] font-mono text-slate-500 break-all line-clamp-2"></p>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row gap-2.5 justify-center">
+            <button id="btnNextStudent" type="button"
+              class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-colors">
+              下一位學生登入
+            </button>
+            <button id="btnGoTeacherAfterSubmit" type="button"
+              class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+              查看教師端統計
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FULLSCREEN QR PROJECTION OVERLAY ==================== -->
+  <div id="qrProjectionOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-6 sm:p-10 text-center space-y-6 relative fade-in">
+      <button id="btnCloseQrProjection" type="button"
+        class="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" aria-label="關閉投影">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+
+      <div class="space-y-1">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
+          <i data-lucide="tablet" class="w-3.5 h-3.5"></i>
+          <span>請用平板相機掃描下方 QR Code 開始互評</span>
+        </span>
+        <h2 id="qrProjectionTitle" class="text-2xl sm:text-3xl font-bold text-slate-900 pt-1">七年一班 · 期末幹部表現互評</h2>
+      </div>
+
+      <div class="flex justify-center">
+        <div id="fullscreenQrContainer" class="qr-box bg-white p-5 rounded-3xl border-4 border-slate-900 shadow-lg min-h-[280px] min-w-[280px] flex items-center justify-center"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 sm:gap-4 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+        <div class="flex flex-col items-center gap-1">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">1</span>
+          <span>掃描開啟網頁</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">2</span>
+          <span>點選自己座號</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">3</span>
+          <span>給 1～10 分送出</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 border-t border-slate-100">
+        <div class="flex items-center gap-2 text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl tabular-nums">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>即時進度：<span id="qrProjectionProgress">0 / 0 人已完成</span></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnQrProjectionCopy" type="button"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+            複製連結
+          </button>
+          <button id="btnQrProjectionDone" type="button"
+            class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors">
+            返回統計畫面
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DIALOG ==================== -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalDialog" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">標題</h3>
+        <button id="modalCloseBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" aria-label="關閉">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto text-sm text-slate-600 space-y-3">
+        <!-- Dynamic Content -->
+      </div>
+      <div id="modalFooter" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <!-- Dynamic Buttons -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'class_peer_eval_v2';
+      const EXTERNAL_CFG = (window.PEER_EVAL_CONFIG && typeof window.PEER_EVAL_CONFIG === 'object')
+        ? window.PEER_EVAL_CONFIG
+        : {};
+
+      const DEFAULT_ROSTER = [
+        { seat: 1, name: '陳冠宇', role: '班長' },
+        { seat: 2, name: '林佳穎', role: '副班長' },
+        { seat: 3, name: '黃柏翰', role: '風紀股長' },
+        { seat: 4, name: '張雅婷', role: '學藝股長' },
+        { seat: 5, name: '李宗翰', role: '衛生股長' },
+        { seat: 6, name: '王怡君', role: '總務股長' },
+        { seat: 7, name: '吳承恩', role: '康樂股長' },
+        { seat: 8, name: '劉詩涵', role: '資訊股長' },
+        { seat: 9, name: '蔡明哲', role: '體育股長' },
+        { seat: 10, name: '許佩珊', role: '輔導股長' }
+      ];
+
+      const POLL_SECONDS = Math.max(3, Number(EXTERNAL_CFG.POLL_INTERVAL_SECONDS) || 5);
+
+      // 應用程式狀態
+      let state = {
+        mode: EXTERNAL_CFG.DEFAULT_MODE === 'student' ? 'student' : 'teacher',
+        teacherTab: 'results', // 'results' | 'roster' | 'sync'
+        classTitle: '七年一班 · 期末幹部表現互評',
+        allowSelfEval: true,
+        allowResubmit: true,
+        sortBy: 'seat', // 'seat' | 'avgDesc' | 'totalDesc'
+        roster: [],
+        submissions: {},
+        // 雲端同步與課堂控制
+        syncUrl: '',
+        syncUrlSource: 'none', // 'none' | 'config' | 'manual' | 'param'
+        syncStatus: 'idle', // 'idle' | 'ok' | 'error'
+        autoPoll: true,
+        teacherPin: '',
+        teacherUnlocked: false,
+        lastSyncTime: '',
+        // 學生暫存狀態
+        initialCloudLoading: false,
+        currentStudentSeat: null,
+        draftScores: {},
+        lastSubmittedCode: '',
+        lastPendingUpload: null, // 若上傳失敗暫存 { seatStr, submissionObj, raterName, targetCount, errorMsg }
+        lastUploadSynced: false
+      };
+
+      let scoresChartInstance = null;
+      let pollTimerId = null;
+      let isPullingCloud = false;
+      let isSubmitting = false;
+
+      // ---------- 工具函式 ----------
+      function normalizeSyncUrl(url) {
+        return String(url || '').trim().replace(/\/+$/, '');
+      }
+
+      function isFirebaseUrl(url) {
+        return /firebaseio\.com|firebasedatabase\.app/i.test(url);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function padSeat(seat) {
+        return String(seat).padStart(2, '0');
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('已複製到剪貼簿');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已複製到剪貼簿');
+        } catch (e) {
+          showToast('複製失敗，請手動選取複製', 'error');
+        }
+        ta.remove();
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-slate-900 text-white border-slate-800',
+          error: 'bg-rose-600 text-white border-rose-700',
+          info: 'bg-indigo-600 text-white border-indigo-700'
+        };
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-sm font-medium flex items-center gap-2 fade-in max-w-sm ${colors[type] || colors.success}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-4px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 2800);
+      }
+
+      function openModal({ title, bodyHtml, buttons }) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = bodyHtml;
+        const footer = document.getElementById('modalFooter');
+        footer.innerHTML = '';
+        (buttons || [{ label: '關閉', variant: 'secondary', onClick: closeModal }]).forEach(btn => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          if (btn.id) el.id = btn.id;
+          el.textContent = btn.label;
+          const styles = {
+            primary: 'px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed',
+            danger: 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed',
+            secondary: 'px-4 py-2 rounded-xl text-sm font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors disabled:opacity-60 disabled:cursor-not-allowed'
+          };
+          el.className = styles[btn.variant || 'secondary'];
+          el.addEventListener('click', () => {
+            if (btn.onClick) btn.onClick(el);
+          });
+          footer.appendChild(el);
+        });
+        document.getElementById('modalBackdrop').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeModal() {
+        document.getElementById('modalBackdrop').classList.add('hidden');
+      }
+
+      function renderQrCodeToElement(containerEl, text, size) {
+        if (!containerEl) return;
+        containerEl.innerHTML = '';
+        if (typeof QRCode === 'undefined') {
+          containerEl.innerHTML = '<div class="text-xs text-slate-500 p-4 text-center">QR Code 模組載入中或處於離線狀態，請直接使用下方連結。</div>';
+          return;
+        }
+        try {
+          new QRCode(containerEl, {
+            text: text,
+            width: size,
+            height: size,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (err) {
+          containerEl.innerHTML = '<div class="text-xs text-rose-600 p-4 text-center">網址過長無法產生 QR Code，建議將網址填入 config.js 以產生精簡短網址。</div>';
+        }
+      }
+
+      // ---------- 本機存取 ----------
+      function loadState() {
+        const configSyncUrl = normalizeSyncUrl(EXTERNAL_CFG.GAS_WEB_APP_URL);
+        const configPin = String(EXTERNAL_CFG.DEFAULT_TEACHER_PIN || '').trim();
+
+        let loadedFromStorage = false;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('class_peer_eval_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.roster)) {
+              state.roster = parsed.roster;
+              state.submissions = parsed.submissions || {};
+              state.classTitle = parsed.classTitle || state.classTitle;
+              state.allowSelfEval = typeof parsed.allowSelfEval === 'boolean' ? parsed.allowSelfEval : true;
+              state.allowResubmit = typeof parsed.allowResubmit === 'boolean' ? parsed.allowResubmit : true;
+              state.autoPoll = typeof parsed.autoPoll === 'boolean' ? parsed.autoPoll : true;
+              state.teacherPin = parsed.teacherPin !== undefined ? parsed.teacherPin : configPin;
+
+              const storedUrl = normalizeSyncUrl(parsed.syncUrl);
+              if (storedUrl && parsed.syncUrlSource === 'manual') {
+                state.syncUrl = storedUrl;
+                state.syncUrlSource = 'manual';
+              } else if (configSyncUrl) {
+                state.syncUrl = configSyncUrl;
+                state.syncUrlSource = 'config';
+              } else if (storedUrl) {
+                state.syncUrl = storedUrl;
+                state.syncUrlSource = 'manual';
+              }
+              loadedFromStorage = true;
+            }
+          }
+        } catch (e) {
+          // 忽略 storage 讀取錯誤
+        }
+
+        if (!loadedFromStorage) {
+          state.roster = DEFAULT_ROSTER.map(s => ({ ...s }));
+          state.submissions = {};
+          state.teacherPin = configPin;
+          if (configSyncUrl) {
+            state.syncUrl = configSyncUrl;
+            state.syncUrlSource = 'config';
+          }
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            classTitle: state.classTitle,
+            allowSelfEval: state.allowSelfEval,
+            allowResubmit: state.allowResubmit,
+            roster: state.roster,
+            submissions: state.submissions,
+            syncUrl: state.syncUrl,
+            syncUrlSource: state.syncUrlSource,
+            autoPoll: state.autoPoll,
+            teacherPin: state.teacherPin
+          }));
+        } catch (e) {
+          // 忽略 storage 寫入錯誤
+        }
+      }
+
+      // ---------- 雲端同步核心（Google Apps Script / Firebase RTDB） ----------
+      async function cloudPullAll(silent = false) {
+        const url = normalizeSyncUrl(state.syncUrl);
+        if (!url || !url.startsWith('https://')) return false;
+        if (isPullingCloud) return false;
+
+        isPullingCloud = true;
+        const iconEl = document.getElementById('manualSyncIcon');
+        if (iconEl && !silent) iconEl.classList.add('animate-spin-slow');
+
+        try {
+          const endpoint = isFirebaseUrl(url)
+            ? `${url}/peer_eval.json`
+            : `${url}${url.includes('?') ? '&' : '?'}action=get&_t=${Date.now()}`;
+
+          const res = await fetch(endpoint, { method: 'GET', cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          if (data && data.status === 'error') {
+            throw new Error(data.message || '雲端回傳錯誤');
+          }
+
+          if (data && typeof data === 'object') {
+            if (Array.isArray(data.roster)) {
+              state.roster = data.roster;
+            }
+            if (typeof data.classTitle === 'string' && data.classTitle.trim()) {
+              state.classTitle = data.classTitle.trim();
+            }
+            if (typeof data.allowSelfEval === 'boolean') {
+              state.allowSelfEval = data.allowSelfEval;
+            }
+            if (typeof data.allowResubmit === 'boolean') {
+              state.allowResubmit = data.allowResubmit;
+            }
+            // 以雲端為權威來源更新 submissions，徹底避免清除後 5 秒又復活的問題
+            if (data.submissions && typeof data.submissions === 'object') {
+              state.submissions = { ...data.submissions };
+            } else if (!isFirebaseUrl(url) || data.submissions === null || data.submissions === undefined) {
+              state.submissions = {};
+            }
+
+            state.syncStatus = 'ok';
+            state.lastSyncTime = new Date().toLocaleTimeString('zh-TW', {
+              hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            saveState();
+
+            // 若學生正在給分畫面作答中，不重繪評分卡片以免打斷輸入，僅於背景更新狀態
+            const isStudentActivelyScoring = state.mode === 'student' &&
+              state.currentStudentSeat !== null &&
+              state.currentStudentSeat !== 'COMPLETED';
+
+            if (!isStudentActivelyScoring) {
+              renderAll();
+            } else {
+              updateQrProjectionProgress();
+            }
+
+            if (!silent) showToast('已從雲端同步最新名單與平板評分');
+            return true;
+          }
+          throw new Error('雲端回傳格式不正確');
+        } catch (err) {
+          state.syncStatus = 'error';
+          renderSyncBadgeOnly();
+          if (!silent) showToast(`雲端同步失敗：${err.message || '請確認網址與「任何人可存取」權限'}`, 'error');
+          return false;
+        } finally {
+          isPullingCloud = false;
+          if (iconEl) iconEl.classList.remove('animate-spin-slow');
+        }
+      }
+
+      async function cloudPushRoster(options = {}) {
+        const url = normalizeSyncUrl(state.syncUrl);
+        if (!url || !url.startsWith('https://')) return { ok: false, skipped: true };
+
+        try {
+          const payload = {
+            classTitle: state.classTitle,
+            allowSelfEval: state.allowSelfEval,
+            allowResubmit: state.allowResubmit,
+            roster: state.roster
+          };
+          if (isFirebaseUrl(url)) {
+            if (options.clearSubmissions) {
+              payload.submissions = {};
+            }
+            const res = await fetch(`${url}/peer_eval.json`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          } else {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'setRoster',
+                clearSubmissions: Boolean(options.clearSubmissions),
+                ...payload
+              })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && data.status === 'error') throw new Error(data.message);
+          }
+          state.syncStatus = 'ok';
+          state.lastSyncTime = new Date().toLocaleTimeString('zh-TW', {
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+          });
+          renderSyncBadgeOnly();
+          return { ok: true };
+        } catch (err) {
+          state.syncStatus = 'error';
+          renderSyncBadgeOnly();
+          return { ok: false, error: err.message };
+        }
+      }
+
+      async function cloudPushSubmission(seatStr, submissionObj) {
+        const url = normalizeSyncUrl(state.syncUrl);
+        if (!url || !url.startsWith('https://')) return { synced: false, offline: true };
+
+        try {
+          if (isFirebaseUrl(url)) {
+            const res = await fetch(`${url}/peer_eval/submissions/${encodeURIComponent(seatStr)}.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(submissionObj)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return { synced: true, submittedAt: submissionObj.submittedAt };
+          } else {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'submit',
+                seat: seatStr,
+                submission: submissionObj
+              })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && data.status === 'error') {
+              return { synced: false, error: data.message, code: data.code || '' };
+            }
+            return { synced: true, submittedAt: (data && data.submittedAt) || submissionObj.submittedAt };
+          }
+        } catch (err) {
+          return { synced: false, error: err.message || '網路連線中斷' };
+        }
+      }
+
+      async function cloudDeleteSubmission(seatStr) {
+        const url = normalizeSyncUrl(state.syncUrl);
+        if (!url || !url.startsWith('https://')) return { ok: true, offline: true };
+
+        try {
+          if (isFirebaseUrl(url)) {
+            const res = await fetch(`${url}/peer_eval/submissions/${encodeURIComponent(seatStr)}.json`, {
+              method: 'DELETE'
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          } else {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'deleteSubmission', seat: seatStr })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && data.status === 'error') throw new Error(data.message);
+          }
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      }
+
+      async function cloudClearSubmissions() {
+        const url = normalizeSyncUrl(state.syncUrl);
+        if (!url || !url.startsWith('https://')) return { ok: true, offline: true };
+
+        try {
+          if (isFirebaseUrl(url)) {
+            const res = await fetch(`${url}/peer_eval/submissions.json`, { method: 'DELETE' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          } else {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'clearSubmissions' })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && data.status === 'error') throw new Error(data.message);
+          }
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      }
+
+      async function cloudMergeSubmissions(items) {
+        const url = normalizeSyncUrl(state.syncUrl);
+        if (!url || !url.startsWith('https://')) return { ok: true, offline: true };
+
+        try {
+          if (isFirebaseUrl(url)) {
+            const patchObj = {};
+            items.forEach(item => {
+              patchObj[String(item.seat)] = {
+                submittedAt: item.submittedAt,
+                scores: item.scores
+              };
+            });
+            const res = await fetch(`${url}/peer_eval/submissions.json`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(patchObj)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          } else {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'mergeSubmissions', items })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && data.status === 'error') throw new Error(data.message);
+          }
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      }
+
+      function setupPolling() {
+        if (pollTimerId) {
+          clearInterval(pollTimerId);
+          pollTimerId = null;
+        }
+        const url = normalizeSyncUrl(state.syncUrl);
+        if (url && url.startsWith('https://') && state.autoPoll && state.mode === 'teacher') {
+          pollTimerId = setInterval(() => {
+            cloudPullAll(true);
+          }, POLL_SECONDS * 1000);
+        }
+      }
+
+      // ---------- 計算邏輯 ----------
+      function getSortedRoster() {
+        return [...state.roster].sort((a, b) => a.seat - b.seat);
+      }
+
+      function getTargetStudentsForRater(raterSeat) {
+        const sorted = getSortedRoster();
+        if (state.allowSelfEval) return sorted;
+        return sorted.filter(s => s.seat !== raterSeat);
+      }
+
+      function computeStudentStats() {
+        const sorted = getSortedRoster();
+        const validSeatSet = new Set(sorted.map(s => String(s.seat)));
+        const submissionEntries = Object.entries(state.submissions).filter(([raterSeat]) => validSeatSet.has(raterSeat));
+
+        const stats = sorted.map(student => {
+          const targetKey = String(student.seat);
+          let total = 0;
+          let count = 0;
+          let maxScore = null;
+          let minScore = null;
+          const details = [];
+
+          submissionEntries.forEach(([raterSeat, sub]) => {
+            if (!state.allowSelfEval && raterSeat === targetKey) return;
+            const score = sub && sub.scores ? Number(sub.scores[targetKey]) : NaN;
+            if (Number.isFinite(score) && score >= 1 && score <= 10) {
+              total += score;
+              count += 1;
+              if (maxScore === null || score > maxScore) maxScore = score;
+              if (minScore === null || score < minScore) minScore = score;
+              const raterObj = state.roster.find(r => String(r.seat) === raterSeat);
+              details.push({
+                raterSeat: Number(raterSeat),
+                raterName: raterObj ? raterObj.name : `${raterSeat}號`,
+                isSelf: raterSeat === targetKey,
+                score
+              });
+            }
+          });
+
+          details.sort((a, b) => a.raterSeat - b.raterSeat);
+          const avg = count > 0 ? total / count : null;
+          return {
+            ...student,
+            total,
+            count,
+            avg,
+            maxScore,
+            minScore,
+            details
+          };
+        });
+
+        return {
+          stats,
+          submittedCount: submissionEntries.length
+        };
+      }
+
+      // ---------- 畫面渲染 ----------
+      function renderSyncBadgeOnly() {
+        const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+        const syncBadge = document.getElementById('syncBadge');
+        if (!hasCloud) {
+          syncBadge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0';
+          syncBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>單機模式</span>';
+        } else if (state.syncStatus === 'error') {
+          syncBadge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
+          syncBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>雲端連線異常</span>';
+        } else {
+          syncBadge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+          syncBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Google 試算表同步中</span>';
+        }
+      }
+
+      function renderAll() {
+        document.getElementById('headerClassLabel').textContent = state.classTitle;
+        document.getElementById('classTitleInput').value = state.classTitle;
+        document.getElementById('toggleSelfEval').checked = state.allowSelfEval;
+        document.getElementById('toggleAllowResubmit').checked = state.allowResubmit;
+        document.getElementById('pollIntervalLabel').textContent = String(POLL_SECONDS);
+
+        renderSyncBadgeOnly();
+
+        const navStudent = document.getElementById('navStudentBtn');
+        const navTeacher = document.getElementById('navTeacherBtn');
+        const activeNavClass = 'bg-white text-indigo-700 shadow-xs';
+        const inactiveNavClass = 'text-slate-600 hover:text-slate-900';
+
+        navStudent.className = `flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${state.mode === 'student' ? activeNavClass : inactiveNavClass}`;
+        navTeacher.className = `flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${state.mode === 'teacher' ? activeNavClass : inactiveNavClass}`;
+
+        const qrHeaderBtn = document.getElementById('btnHeaderQrModal');
+        qrHeaderBtn.classList.toggle('hidden', state.mode !== 'teacher');
+        qrHeaderBtn.classList.toggle('inline-flex', state.mode === 'teacher');
+
+        document.getElementById('teacherView').classList.toggle('hidden', state.mode !== 'teacher');
+        document.getElementById('studentView').classList.toggle('hidden', state.mode !== 'student');
+
+        if (state.mode === 'teacher') {
+          renderTeacherView();
+        } else {
+          renderStudentView();
+        }
+
+        updateQrProjectionProgress();
+        setupPolling();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function buildStudentShareUrl() {
+        const isHttp = /^https?:$/i.test(window.location.protocol) && window.location.hostname !== '';
+        const isLocalhost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(window.location.hostname);
+        const isHosted = isHttp && !isLocalhost;
+        const base = isHttp
+          ? `${window.location.origin}${window.location.pathname}`
+          : 'https://你的帳號.github.io/班級幹部互評系統/';
+        const sync = normalizeSyncUrl(state.syncUrl);
+        const configSync = normalizeSyncUrl(EXTERNAL_CFG.GAS_WEB_APP_URL);
+        // 若目前網址與 config.js 預設一致，則不需附加超長 ?sync= 參數，產生更精簡好掃的 QR Code
+        const useShortUrl = Boolean(sync && configSync && sync === configSync);
+        const query = (sync && !useShortUrl) ? `?sync=${encodeURIComponent(sync)}` : '';
+        return { url: `${base}${query}#/student`, isHosted, useShortUrl };
+      }
+
+      function updateQrProjectionProgress() {
+        const overlay = document.getElementById('qrProjectionOverlay');
+        if (!overlay || overlay.classList.contains('hidden')) return;
+        const { submittedCount } = computeStudentStats();
+        const total = state.roster.length;
+        const pct = total > 0 ? Math.round((submittedCount / total) * 100) : 0;
+        document.getElementById('qrProjectionTitle').textContent = state.classTitle;
+        document.getElementById('qrProjectionProgress').textContent = `${submittedCount} / ${total} 人已完成（${pct}%）`;
+      }
+
+      function openQrProjection() {
+        const shareInfo = buildStudentShareUrl();
+        const overlay = document.getElementById('qrProjectionOverlay');
+        overlay.classList.remove('hidden');
+        document.getElementById('qrProjectionTitle').textContent = state.classTitle;
+        renderQrCodeToElement(document.getElementById('fullscreenQrContainer'), shareInfo.url, 260);
+        updateQrProjectionProgress();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeQrProjection() {
+        document.getElementById('qrProjectionOverlay').classList.add('hidden');
+      }
+
+      // ---------- 教師端畫面 ----------
+      function renderTeacherView() {
+        const tabResultsBtn = document.getElementById('tabResultsBtn');
+        const tabRosterBtn = document.getElementById('tabRosterBtn');
+        const tabSyncBtn = document.getElementById('tabSyncBtn');
+        const activeTab = 'bg-white text-indigo-700 shadow-xs';
+        const inactiveTab = 'text-slate-600 hover:text-slate-900';
+
+        tabResultsBtn.className = `flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${state.teacherTab === 'results' ? activeTab : inactiveTab}`;
+        tabRosterBtn.className = `flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${state.teacherTab === 'roster' ? activeTab : inactiveTab}`;
+        tabSyncBtn.className = `flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${state.teacherTab === 'sync' ? activeTab : inactiveTab}`;
+
+        document.getElementById('teacherResultsTab').classList.toggle('hidden', state.teacherTab !== 'results');
+        document.getElementById('teacherRosterTab').classList.toggle('hidden', state.teacherTab !== 'roster');
+        document.getElementById('teacherSyncTab').classList.toggle('hidden', state.teacherTab !== 'sync');
+
+        const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+        document.getElementById('btnManualSync').classList.toggle('hidden', !hasCloud);
+        document.getElementById('cloudSetupPromptBanner').classList.toggle('hidden', hasCloud || state.teacherTab === 'sync');
+        document.getElementById('rosterCloudBar').classList.toggle('hidden', !hasCloud);
+
+        if (state.teacherTab === 'results') {
+          renderTeacherResults();
+        } else if (state.teacherTab === 'roster') {
+          renderTeacherRoster();
+        } else {
+          renderTeacherSyncTab();
+        }
+      }
+
+      function renderTeacherSyncTab() {
+        document.getElementById('syncEndpointInput').value = state.syncUrl;
+        document.getElementById('toggleAutoPoll').checked = state.autoPoll;
+        document.getElementById('teacherPinInput').value = state.teacherPin;
+
+        const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+        const configHint = document.getElementById('configSourceHint');
+        configHint.classList.toggle('hidden', state.syncUrlSource !== 'config');
+
+        const statusText = document.getElementById('syncStatusText');
+        const pushBtn = document.getElementById('btnPushRosterToCloud');
+        const pullBtn = document.getElementById('btnPullFromCloudSyncTab');
+        pushBtn.classList.toggle('hidden', !hasCloud);
+        pullBtn.classList.toggle('hidden', !hasCloud);
+
+        if (hasCloud) {
+          const kind = isFirebaseUrl(state.syncUrl) ? 'Firebase Realtime Database' : 'Google 試算表 Apps Script';
+          statusText.textContent = `已設定 ${kind}${state.lastSyncTime ? `（上次同步：${state.lastSyncTime}）` : ''}，學生平板送出後將即時寫入並彙整。`;
+        } else {
+          statusText.textContent = '目前為「單機模式」，評分僅儲存於本機瀏覽器。';
+        }
+
+        const shareInfo = buildStudentShareUrl();
+        document.getElementById('studentShareLinkInput').value = shareInfo.url;
+        document.getElementById('studentLinkPreviewHint').classList.toggle('hidden', shareInfo.isHosted);
+        document.getElementById('qrShortBadge').classList.toggle('hidden', !shareInfo.useShortUrl);
+        renderQrCodeToElement(document.getElementById('inlineQrContainer'), shareInfo.url, 176);
+      }
+
+      function renderTeacherResults() {
+        const { stats, submittedCount } = computeStudentStats();
+        const totalStudents = state.roster.length;
+        const rate = totalStudents > 0 ? Math.round((submittedCount / totalStudents) * 100) : 0;
+
+        document.getElementById('kpiTotalStudents').textContent = totalStudents;
+        document.getElementById('kpiSubmittedCount').textContent = submittedCount;
+        document.getElementById('kpiCompletionRate').textContent = `${rate}%`;
+        document.getElementById('lastSyncTimeLabel').textContent = state.lastSyncTime ? `上次同步：${state.lastSyncTime}` : '';
+
+        const ratedStats = stats.filter(s => s.avg !== null);
+        if (ratedStats.length > 0) {
+          const sumAvg = ratedStats.reduce((acc, s) => acc + s.avg, 0);
+          const overallAvg = sumAvg / ratedStats.length;
+          document.getElementById('kpiClassAvg').textContent = overallAvg.toFixed(2);
+
+          const top = [...ratedStats].sort((a, b) => b.avg - a.avg || b.total - a.total)[0];
+          document.getElementById('kpiTopStudent').textContent = `${top.name}（${top.avg.toFixed(2)}分）`;
+          document.getElementById('kpiTopRole').textContent = `${padSeat(top.seat)}號 · ${top.role}`;
+        } else {
+          document.getElementById('kpiClassAvg').textContent = '—';
+          document.getElementById('kpiTopStudent').textContent = '—';
+          document.getElementById('kpiTopRole').textContent = '尚無評分紀錄';
+        }
+
+        const displayStats = [...stats];
+        if (state.sortBy === 'avgDesc') {
+          displayStats.sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || a.seat - b.seat);
+        } else if (state.sortBy === 'totalDesc') {
+          displayStats.sort((a, b) => b.total - a.total || a.seat - b.seat);
+        } else {
+          displayStats.sort((a, b) => a.seat - b.seat);
+        }
+
+        const tbody = document.getElementById('resultsTableBody');
+        if (displayStats.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-10 text-center text-slate-400">
+                尚未匯入任何學生名單，請前往「名單與幹部匯入」建立名單，或從試算表拉取。
+              </td>
+            </tr>`;
+        } else {
+          tbody.innerHTML = displayStats.map(s => {
+            const avgText = s.avg !== null ? s.avg.toFixed(2) : '—';
+            const totalText = s.count > 0 ? s.total : '—';
+            const pct = s.avg !== null ? Math.min(100, Math.round((s.avg / 10) * 100)) : 0;
+            const barColor = s.avg === null ? 'bg-slate-200' : s.avg >= 8 ? 'bg-emerald-500' : s.avg >= 6 ? 'bg-indigo-500' : 'bg-amber-500';
+            return `
+              <tr data-detail-seat="${s.seat}" class="hover:bg-indigo-50/40 cursor-pointer transition-colors group">
+                <td class="py-3 px-4 font-semibold text-slate-600 tabular-nums">${padSeat(s.seat)}</td>
+                <td class="py-3 px-3 font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">${escapeHtml(s.name)}</td>
+                <td class="py-3 px-3">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                    ${escapeHtml(s.role)}
+                  </span>
+                </td>
+                <td class="py-3 px-3 text-right text-slate-500 tabular-nums">${s.count} 筆</td>
+                <td class="py-3 px-3 text-right font-bold text-slate-800 tabular-nums">${totalText}</td>
+                <td class="py-3 px-4 text-right">
+                  <div class="inline-flex flex-col items-end min-w-[72px]">
+                    <span class="font-bold text-indigo-700 tabular-nums">${avgText}</span>
+                    <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+                      <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                </td>
+              </tr>`;
+          }).join('');
+        }
+
+        const statusGrid = document.getElementById('submissionStatusGrid');
+        const sortedRoster = getSortedRoster();
+        if (sortedRoster.length === 0) {
+          statusGrid.innerHTML = '<span class="text-xs text-slate-400">尚無名單</span>';
+        } else {
+          statusGrid.innerHTML = sortedRoster.map(s => {
+            const hasSub = Boolean(state.submissions[String(s.seat)]);
+            return `
+              <button type="button" data-status-seat="${s.seat}"
+                title="${escapeHtml(s.name)}（${hasSub ? '已提交，點擊可同步清除重評' : '尚未評分'}）"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold tabular-nums border transition-all flex items-center gap-1 ${
+                  hasSub
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 cursor-pointer'
+                    : 'bg-slate-50 text-slate-400 border-slate-200 cursor-default'
+                }">
+                <span>${padSeat(s.seat)}</span>
+                <span class="max-w-[52px] truncate font-normal">${escapeHtml(s.name)}</span>
+              </button>`;
+          }).join('');
+        }
+
+        renderScoresChart(stats, ratedStats.length > 0);
+      }
+
+      function renderScoresChart(stats, hasData) {
+        const emptyEl = document.getElementById('chartEmptyState');
+        const canvas = document.getElementById('scoresChart');
+        emptyEl.classList.toggle('hidden', hasData);
+        canvas.classList.toggle('opacity-20', !hasData);
+
+        if (scoresChartInstance) {
+          scoresChartInstance.destroy();
+          scoresChartInstance = null;
+        }
+
+        if (!hasData || typeof Chart === 'undefined') return;
+
+        const labels = stats.map(s => `${padSeat(s.seat)} ${s.name}`);
+        const values = stats.map(s => s.avg !== null ? Number(s.avg.toFixed(2)) : 0);
+
+        scoresChartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: '平均分數',
+              data: values,
+              backgroundColor: values.map(v => v >= 8 ? '#10b981' : v >= 6 ? '#6366f1' : '#f59e0b'),
+              borderRadius: 6,
+              maxBarThickness: 28
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `平均：${ctx.parsed.y} 分`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 10,
+                ticks: { stepSize: 2, color: '#64748b', font: { size: 11 } },
+                grid: { color: '#f1f5f9' }
+              },
+              x: {
+                ticks: { color: '#475569', font: { size: 11 } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      function renderTeacherRoster() {
+        const sorted = getSortedRoster();
+        document.getElementById('rosterCountBadge').textContent = sorted.length;
+        const tbody = document.getElementById('rosterTableBody');
+
+        if (sorted.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="4" class="py-10 text-center text-slate-400">
+                名單目前是空的，請從左側批次匯入或新增學生。
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = sorted.map(s => `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-2.5 px-4 font-bold text-slate-600 tabular-nums">${padSeat(s.seat)}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-3">
+              <input type="text" data-edit-role-seat="${s.seat}" value="${escapeHtml(s.role)}"
+                class="w-full max-w-[180px] text-xs sm:text-sm bg-slate-50 hover:bg-white focus:bg-white border border-transparent hover:border-slate-200 focus:border-indigo-400 rounded-lg px-2.5 py-1 transition-all focus:outline-none" />
+            </td>
+            <td class="py-2.5 px-4 text-right">
+              <button type="button" data-delete-seat="${s.seat}"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="刪除此學生">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // ---------- 學生端畫面 ----------
+      function renderStudentView() {
+        const loginScreen = document.getElementById('studentLoginScreen');
+        const scoringScreen = document.getElementById('studentScoringScreen');
+        const completeScreen = document.getElementById('studentCompleteScreen');
+
+        const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+        document.getElementById('btnStudentRefreshRoster').classList.toggle('hidden', !hasCloud);
+
+        if (state.currentStudentSeat === null) {
+          loginScreen.classList.remove('hidden');
+          scoringScreen.classList.add('hidden');
+          completeScreen.classList.add('hidden');
+
+          document.getElementById('studentInitialLoading').classList.toggle('hidden', !state.initialCloudLoading);
+          document.getElementById('studentLoginBody').classList.toggle('hidden', state.initialCloudLoading);
+          if (!state.initialCloudLoading) {
+            renderQuickSeatList();
+          }
+        } else if (state.currentStudentSeat === 'COMPLETED') {
+          loginScreen.classList.add('hidden');
+          scoringScreen.classList.add('hidden');
+          completeScreen.classList.remove('hidden');
+          renderStudentCompleteScreen();
+        } else {
+          loginScreen.classList.add('hidden');
+          scoringScreen.classList.remove('hidden');
+          completeScreen.classList.add('hidden');
+          renderStudentScoringList();
+        }
+      }
+
+      function renderStudentCompleteScreen() {
+        const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+        const iconBox = document.getElementById('completeIconBox');
+        const heading = document.getElementById('completeHeading');
+        const summary = document.getElementById('completeSummaryText');
+        const retryBox = document.getElementById('retryUploadBox');
+        const offlineBox = document.getElementById('offlineCodeBox');
+
+        if (hasCloud && state.lastPendingUpload) {
+          // 雲端上傳失敗 → 明確提醒學生重試
+          iconBox.className = 'w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto';
+          iconBox.innerHTML = '<i data-lucide="alert-triangle" class="w-9 h-9"></i>';
+          heading.textContent = '分數已暫存，請點選重新傳送';
+          summary.textContent = `${padSeat(state.lastPendingUpload.seatStr)}號 ${state.lastPendingUpload.raterName} 已完成 ${state.lastPendingUpload.targetCount} 位幹部的評分，但剛剛網路上傳未成功。`;
+          document.getElementById('retryErrorDetail').textContent =
+            state.lastPendingUpload.errorMsg || '可能是教室 Wi-Fi 暫時不穩，請按下方紅色按鈕重新傳送給老師。';
+          retryBox.classList.remove('hidden');
+          offlineBox.classList.remove('hidden');
+          document.getElementById('submissionCodePreview').textContent = state.lastSubmittedCode;
+        } else {
+          // 雲端上傳成功 或 單機模式完成
+          iconBox.className = 'w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto';
+          iconBox.innerHTML = '<i data-lucide="check-circle-2" class="w-9 h-9"></i>';
+          heading.textContent = '評分已成功送出！';
+          retryBox.classList.add('hidden');
+
+          if (!hasCloud && state.lastSubmittedCode) {
+            offlineBox.classList.remove('hidden');
+            document.getElementById('submissionCodePreview').textContent = state.lastSubmittedCode;
+          } else {
+            offlineBox.classList.add('hidden');
+          }
+        }
+      }
+
+      function renderQuickSeatList() {
+        const container = document.getElementById('quickSeatList');
+        const sorted = getSortedRoster();
+        if (sorted.length === 0) {
+          container.innerHTML = '<div class="col-span-full text-center text-xs text-rose-500 py-4">教師尚未匯入班級名單</div>';
+          return;
+        }
+        container.innerHTML = sorted.map(s => {
+          const done = Boolean(state.submissions[String(s.seat)]);
+          return `
+            <button type="button" data-quick-seat="${s.seat}"
+              class="py-3 px-2 rounded-2xl text-sm font-bold tabular-nums border transition-all flex flex-col items-center justify-center gap-0.5 ${
+                done
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-slate-50 text-slate-800 border-slate-200 hover:border-indigo-400 hover:text-indigo-700 hover:bg-indigo-50/50 active:scale-95'
+              }">
+              <span>${padSeat(s.seat)}號</span>
+              <span class="text-[11px] font-medium truncate max-w-full ${done ? 'text-emerald-600' : 'text-slate-500'}">${escapeHtml(s.name)}${done ? ' ✓' : ''}</span>
+            </button>`;
+        }).join('');
+      }
+
+      function renderStudentScoringList() {
+        const rater = state.roster.find(s => s.seat === state.currentStudentSeat);
+        if (!rater) {
+          state.currentStudentSeat = null;
+          renderStudentView();
+          return;
+        }
+
+        document.getElementById('currentStudentSeatBadge').textContent = padSeat(rater.seat);
+        document.getElementById('currentStudentName').textContent = rater.name;
+        document.getElementById('currentStudentRole').textContent = rater.role;
+
+        const targets = getTargetStudentsForRater(rater.seat);
+        const container = document.getElementById('scoringListContainer');
+
+        container.innerHTML = targets.map(t => {
+          const selectedScore = state.draftScores[String(t.seat)] || null;
+          const isSelf = t.seat === rater.seat;
+
+          const scoreButtons = Array.from({ length: 10 }, (_, idx) => {
+            const val = idx + 1;
+            const isActive = selectedScore === val;
+            return `
+              <button type="button" data-score-target="${t.seat}" data-score-val="${val}"
+                class="score-btn h-12 sm:h-12 rounded-xl font-bold text-base tabular-nums border flex items-center justify-center ${
+                  isActive
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm ring-2 ring-indigo-200'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700'
+                }">
+                ${val}
+              </button>`;
+          }).join('');
+
+          return `
+            <div id="score-card-${t.seat}" class="bg-white rounded-2xl border ${selectedScore ? 'border-indigo-200' : 'border-slate-200'} shadow-xs p-4 sm:p-5 transition-colors">
+              <div class="flex items-center justify-between gap-3 mb-3.5">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-xl ${selectedScore ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'} font-bold text-sm flex items-center justify-center tabular-nums shrink-0">
+                    ${padSeat(t.seat)}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-slate-900 text-base sm:text-lg">${escapeHtml(t.name)}</span>
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                        ${escapeHtml(t.role)}
+                      </span>
+                      ${isSelf ? '<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">自己</span>' : ''}
+                    </div>
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  ${selectedScore
+                    ? `<span class="inline-flex items-center gap-1 text-sm sm:text-base font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-xl tabular-nums">${selectedScore} 分</span>`
+                    : `<span class="text-xs font-medium text-slate-400">尚未評分</span>`
+                  }
+                </div>
+              </div>
+
+              <div class="grid grid-cols-5 md:grid-cols-10 gap-2">
+                ${scoreButtons}
+              </div>
+            </div>`;
+        }).join('');
+
+        updateScoringProgressUI(targets);
+      }
+
+      function updateScoringProgressUI(targets) {
+        const total = targets.length;
+        const ratedCount = targets.filter(t => typeof state.draftScores[String(t.seat)] === 'number').length;
+        const remaining = total - ratedCount;
+        const pct = total > 0 ? Math.round((ratedCount / total) * 100) : 0;
+
+        document.getElementById('scoringProgressText').textContent = `${ratedCount} / ${total} 人`;
+        document.getElementById('scoringProgressBar').style.width = `${pct}%`;
+
+        const statusEl = document.getElementById('bottomBarStatus');
+        const jumpBtn = document.getElementById('btnJumpUnrated');
+        const submitBtn = document.getElementById('btnSubmitEvaluation');
+
+        if (total === 0) {
+          statusEl.textContent = '目前沒有可評分的對象';
+          jumpBtn.classList.add('hidden');
+          submitBtn.disabled = true;
+          submitBtn.className = 'px-7 py-3 rounded-2xl font-semibold text-sm sm:text-base bg-slate-200 text-slate-400 cursor-not-allowed flex items-center gap-2 shrink-0';
+        } else if (remaining > 0) {
+          statusEl.textContent = `尚餘 ${remaining} 位幹部未評分`;
+          jumpBtn.classList.remove('hidden');
+          submitBtn.disabled = false;
+          submitBtn.className = 'px-7 py-3 rounded-2xl font-semibold text-sm sm:text-base bg-slate-200 text-slate-600 hover:bg-slate-300 transition-all flex items-center gap-2 shrink-0';
+        } else {
+          statusEl.textContent = '太棒了！全部幹部皆已評分完成';
+          jumpBtn.classList.add('hidden');
+          submitBtn.disabled = false;
+          submitBtn.className = 'px-7 py-3 rounded-2xl font-semibold text-sm sm:text-base bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all flex items-center gap-2 shrink-0';
+        }
+      }
+
+      // ---------- 批次名單解析與 CSV 匯出 ----------
+      function parseRosterText(rawText) {
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const parsed = [];
+        for (const line of lines) {
+          const parts = line.split(/[,\t，]+/).map(p => p.trim()).filter(Boolean);
+          let seatStr, name, role;
+          if (parts.length >= 3) {
+            [seatStr, name, role] = parts;
+          } else {
+            const spaceParts = line.split(/\s+/).filter(Boolean);
+            if (spaceParts.length >= 3) {
+              seatStr = spaceParts[0];
+              name = spaceParts[1];
+              role = spaceParts.slice(2).join(' ');
+            } else {
+              continue;
+            }
+          }
+          const seat = parseInt(seatStr, 10);
+          if (!Number.isFinite(seat) || seat <= 0) continue;
+          if (!name || !role) continue;
+          parsed.push({ seat, name, role });
+        }
+        return parsed;
+      }
+
+      function downloadCsvFile(filename, headers, rows) {
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function csvQuote(val) {
+        return `"${String(val ?? '').replace(/"/g, '""')}"`;
+      }
+
+      function exportResultsCsv() {
+        const { stats } = computeStudentStats();
+        if (stats.length === 0) {
+          showToast('目前沒有名單資料可匯出', 'error');
+          return;
+        }
+        const headers = ['座號', '姓名', '擔任幹部', '收到評分數', '總分', '平均分數', '最高分', '最低分'];
+        const rows = stats.map(s => [
+          s.seat,
+          csvQuote(s.name),
+          csvQuote(s.role),
+          s.count,
+          s.count > 0 ? s.total : 0,
+          s.avg !== null ? s.avg.toFixed(2) : '',
+          s.maxScore !== null ? s.maxScore : '',
+          s.minScore !== null ? s.minScore : ''
+        ]);
+        downloadCsvFile(`幹部互評成績總表_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+        showToast('已匯出成績總表 CSV 檔案');
+      }
+
+      function exportMatrixCsv() {
+        const sorted = getSortedRoster();
+        if (sorted.length === 0) {
+          showToast('目前沒有名單資料可匯出', 'error');
+          return;
+        }
+        const headers = ['評分者座號', '評分者姓名', '送出時間', ...sorted.map(t => csvQuote(`${padSeat(t.seat)}_${t.name}(${t.role})`))];
+        const rows = sorted.map(rater => {
+          const sub = state.submissions[String(rater.seat)];
+          const prefix = [rater.seat, csvQuote(rater.name), csvQuote(sub ? sub.submittedAt : '尚未評分')];
+          const cols = sorted.map(target => {
+            if (!sub) return '';
+            if (!state.allowSelfEval && rater.seat === target.seat) return csvQuote('自評不計');
+            const sc = sub.scores && sub.scores[String(target.seat)];
+            return (typeof sc === 'number' && sc >= 1 && sc <= 10) ? sc : '';
+          });
+          return prefix.concat(cols);
+        });
+        downloadCsvFile(`幹部互評給分明細矩陣_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+        showToast('已匯出誰給誰幾分明細矩陣 CSV');
+      }
+
+      // ---------- 教師端 PIN 碼驗證 ----------
+      function switchToTeacherMode() {
+        if (state.teacherPin && !state.teacherUnlocked) {
+          const verifyPin = () => {
+            const val = document.getElementById('pinVerifyInput').value;
+            if (val === state.teacherPin) {
+              state.teacherUnlocked = true;
+              state.mode = 'teacher';
+              closeModal();
+              renderAll();
+              if (normalizeSyncUrl(state.syncUrl)) {
+                cloudPullAll(true);
+              }
+            } else {
+              document.getElementById('pinVerifyErr').classList.remove('hidden');
+            }
+          };
+
+          openModal({
+            title: '請輸入教師端 PIN 碼',
+            bodyHtml: `
+              <p class="text-slate-600">教師端已開啟防誤觸保護，請輸入 PIN 碼以進入：</p>
+              <input id="pinVerifyInput" type="password" placeholder="輸入 PIN 碼"
+                class="w-full text-center text-xl tracking-widest border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p id="pinVerifyErr" class="hidden text-xs text-rose-600 font-medium text-center">PIN 碼錯誤，請重試</p>
+            `,
+            buttons: [
+              { label: '取消', variant: 'secondary', onClick: closeModal },
+              { label: '確認解鎖', variant: 'primary', onClick: verifyPin }
+            ]
+          });
+          setTimeout(() => {
+            const inp = document.getElementById('pinVerifyInput');
+            if (inp) {
+              inp.focus();
+              inp.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') verifyPin();
+              });
+            }
+          }, 80);
+          return;
+        }
+        state.mode = 'teacher';
+        renderAll();
+        if (normalizeSyncUrl(state.syncUrl)) {
+          cloudPullAll(true);
+        }
+      }
+
+      // ---------- 學生登入邏輯 ----------
+      function attemptStudentLogin(seatNum) {
+        const errEl = document.getElementById('loginErrorMsg');
+        errEl.classList.add('hidden');
+
+        const student = state.roster.find(s => s.seat === seatNum);
+        if (!student) {
+          errEl.textContent = `找不到座號 ${seatNum} 號，請確認座號是否正確。`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const existing = state.submissions[String(seatNum)];
+        if (existing) {
+          if (!state.allowResubmit) {
+            openModal({
+              title: `${padSeat(student.seat)}號 ${student.name} 已完成評分`,
+              bodyHtml: `
+                <p>此座號已於 <span class="font-semibold text-slate-800">${escapeHtml(existing.submittedAt)}</span> 完成評分並鎖定。</p>
+                <p class="text-slate-500">若需要修改評分，請通知老師從教師端清除此座號紀錄後再重新填寫。</p>
+              `,
+              buttons: [{ label: '我知道了', variant: 'primary', onClick: closeModal }]
+            });
+            return;
+          }
+
+          openModal({
+            title: `${padSeat(student.seat)}號 ${student.name} 已完成評分`,
+            bodyHtml: `
+              <p>你已經在 <span class="font-semibold text-slate-800">${escapeHtml(existing.submittedAt)}</span> 提交過互評分數。</p>
+              <p>請問要修改原本的評分，還是返回登入畫面？</p>
+            `,
+            buttons: [
+              { label: '返回', variant: 'secondary', onClick: closeModal },
+              {
+                label: '修改我的評分',
+                variant: 'primary',
+                onClick: () => {
+                  closeModal();
+                  state.currentStudentSeat = student.seat;
+                  state.draftScores = { ...existing.scores };
+                  renderStudentView();
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }
+            ]
+          });
+          return;
+        }
+
+        state.currentStudentSeat = student.seat;
+        state.draftScores = {};
+        renderStudentView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ---------- 事件綁定 ----------
+      function bindEvents() {
+        // 身分切換
+        document.getElementById('navStudentBtn').addEventListener('click', () => {
+          state.mode = 'student';
+          if (state.currentStudentSeat === 'COMPLETED') state.currentStudentSeat = null;
+          renderAll();
+        });
+        document.getElementById('navTeacherBtn').addEventListener('click', switchToTeacherMode);
+
+        // 頂部快捷 QR 投影
+        document.getElementById('btnHeaderQrModal').addEventListener('click', openQrProjection);
+        document.getElementById('btnOpenFullscreenQr').addEventListener('click', openQrProjection);
+        document.getElementById('btnCloseQrProjection').addEventListener('click', closeQrProjection);
+        document.getElementById('btnQrProjectionDone').addEventListener('click', closeQrProjection);
+        document.getElementById('btnQrProjectionCopy').addEventListener('click', () => {
+          copyTextToClipboard(buildStudentShareUrl().url);
+        });
+        document.getElementById('qrProjectionOverlay').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) closeQrProjection();
+        });
+
+        // 單機橫幅引導
+        document.getElementById('btnGoToSyncSetup').addEventListener('click', () => {
+          state.teacherTab = 'sync';
+          renderTeacherView();
+          if (window.lucide) lucide.createIcons();
+        });
+
+        // 教師分頁切換
+        document.getElementById('tabResultsBtn').addEventListener('click', () => {
+          state.teacherTab = 'results';
+          renderTeacherView();
+          if (window.lucide) lucide.createIcons();
+        });
+        document.getElementById('tabRosterBtn').addEventListener('click', () => {
+          state.teacherTab = 'roster';
+          renderTeacherView();
+          if (window.lucide) lucide.createIcons();
+        });
+        document.getElementById('tabSyncBtn').addEventListener('click', () => {
+          state.teacherTab = 'sync';
+          renderTeacherView();
+          if (window.lucide) lucide.createIcons();
+        });
+
+        // 手動同步按鈕
+        document.getElementById('btnManualSync').addEventListener('click', () => cloudPullAll(false));
+        document.getElementById('btnStudentRefreshRoster').addEventListener('click', () => cloudPullAll(false));
+        document.getElementById('btnPullRosterFromCloud').addEventListener('click', () => cloudPullAll(false));
+        document.getElementById('btnPullFromCloudSyncTab').addEventListener('click', () => cloudPullAll(false));
+
+        const handlePushRosterClick = async () => {
+          const res = await cloudPushRoster();
+          if (res.ok) {
+            showToast('已將目前班級名單與設定寫入 Google 試算表！');
+            renderTeacherSyncTab();
+          } else {
+            showToast(`推送失敗：${res.error || '請檢查網路與端點設定'}`, 'error');
+          }
+        };
+        document.getElementById('btnPushRosterToCloud').addEventListener('click', handlePushRosterClick);
+        document.getElementById('btnPushRosterFromTab').addEventListener('click', handlePushRosterClick);
+
+        // 包含自評切換
+        document.getElementById('toggleSelfEval').addEventListener('change', async (e) => {
+          state.allowSelfEval = e.target.checked;
+          saveState();
+          renderTeacherResults();
+          const res = await cloudPushRoster();
+          const suffix = res.ok ? '（已同步至試算表）' : '';
+          showToast((state.allowSelfEval ? '已開啟「包含自評」' : '已切換為「不含自評」') + suffix, 'info');
+        });
+
+        // 允許重送修改切換
+        document.getElementById('toggleAllowResubmit').addEventListener('change', async (e) => {
+          state.allowResubmit = e.target.checked;
+          saveState();
+          const res = await cloudPushRoster();
+          const suffix = res.ok ? '（已同步至試算表）' : '';
+          showToast((state.allowResubmit ? '已允許學生修改已送出的評分' : '已鎖定：學生送出後不可自行修改') + suffix, 'info');
+        });
+
+        // 排序切換
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderTeacherResults();
+        });
+
+        // 匯出 CSV
+        document.getElementById('btnExportCsv').addEventListener('click', exportResultsCsv);
+        document.getElementById('btnExportMatrixCsv').addEventListener('click', exportMatrixCsv);
+
+        // 模擬評分產生器（雲端模式時給予明確確認，避免誤污染正式試算表）
+        document.getElementById('btnDemoScores').addEventListener('click', () => {
+          if (state.roster.length === 0) {
+            showToast('請先匯入班級名單', 'error');
+            return;
+          }
+          const runDemo = async (syncToCloud) => {
+            const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+            const items = [];
+            state.roster.forEach(rater => {
+              const scores = {};
+              state.roster.forEach(target => {
+                const base = 7 + ((target.seat * 3 + rater.seat) % 4);
+                scores[String(target.seat)] = Math.min(10, Math.max(1, base));
+              });
+              state.submissions[String(rater.seat)] = { submittedAt: nowStr, scores };
+              items.push({ seat: rater.seat, submittedAt: nowStr, scores });
+            });
+            saveState();
+            state.teacherTab = 'results';
+            renderTeacherView();
+
+            if (syncToCloud) {
+              showToast('正在將模擬評分寫入 Google 試算表…', 'info');
+              const res = await cloudMergeSubmissions(items);
+              if (res.ok) {
+                showToast(`已載入並同步 ${state.roster.length} 筆模擬評分至試算表！`);
+              } else {
+                showToast(`本機已載入，但寫入雲端失敗：${res.error}`, 'error');
+              }
+            } else {
+              showToast(`已於本機預覽 ${state.roster.length} 位學生的模擬評分`);
+            }
+          };
+
+          if (normalizeSyncUrl(state.syncUrl)) {
+            openModal({
+              title: '載入模擬評分（目前為雲端同步模式）',
+              bodyHtml: '<p>目前系統已連接 Google 試算表。若要在試算表測試「幹部成績彙整總表」與「互評給分矩陣」，請選擇「寫入雲端試算表」（正式開始前可按「清空所有評分」歸零）。</p>',
+              buttons: [
+                { label: '取消', variant: 'secondary', onClick: closeModal },
+                {
+                  label: '寫入雲端試算表測試',
+                  variant: 'primary',
+                  onClick: () => {
+                    closeModal();
+                    runDemo(true);
+                  }
+                }
+              ]
+            });
+          } else {
+            runDemo(false);
+          }
+        });
+
+        // 清空所有評分（真正同步雲端）
+        document.getElementById('btnClearAllScores').addEventListener('click', () => {
+          if (Object.keys(state.submissions).length === 0) {
+            showToast('目前沒有評分紀錄', 'info');
+            return;
+          }
+          const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+          openModal({
+            title: '確認清空所有評分？',
+            bodyHtml: `<p>此操作會清除所有學生已提交的分數紀錄${hasCloud ? '（<strong>同時清空 Google 試算表中的原始評分紀錄</strong>）' : ''}，班級名單與幹部資料會保留。</p>`,
+            buttons: [
+              { label: '取消', variant: 'secondary', onClick: closeModal },
+              {
+                label: '確認清空',
+                variant: 'danger',
+                onClick: async (btnEl) => {
+                  btnEl.disabled = true;
+                  btnEl.textContent = '清空中…';
+                  const res = await cloudClearSubmissions();
+                  if (!res.ok) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = '確認清空';
+                    showToast(`清空雲端失敗：${res.error}`, 'error');
+                    return;
+                  }
+                  state.submissions = {};
+                  saveState();
+                  closeModal();
+                  renderTeacherResults();
+                  updateQrProjectionProgress();
+                  showToast(hasCloud ? '已同步清空本機與 Google 試算表的所有評分' : '已清空所有評分紀錄');
+                }
+              }
+            ]
+          });
+        });
+
+        // 成績總表點擊 → 開啟單生給分明細彈窗
+        document.getElementById('resultsTableBody').addEventListener('click', (e) => {
+          const row = e.target.closest('tr[data-detail-seat]');
+          if (!row) return;
+          const seat = Number(row.dataset.detailSeat);
+          const { stats } = computeStudentStats();
+          const item = stats.find(s => s.seat === seat);
+          if (!item) return;
+
+          const detailRows = item.details.length > 0
+            ? item.details.map(d => `
+                <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                  <span class="text-slate-700 flex items-center gap-1.5">
+                    <span class="font-semibold tabular-nums">${padSeat(d.raterSeat)}號</span>
+                    <span>${escapeHtml(d.raterName)}</span>
+                    ${d.isSelf ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">自評</span>' : ''}
+                  </span>
+                  <span class="font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg tabular-nums">${d.score} 分</span>
+                </div>`).join('')
+            : '<p class="text-center text-slate-400 py-4">目前尚未收到任何評分</p>';
+
+          openModal({
+            title: `${padSeat(item.seat)}號 ${item.name}（${item.role}）評分明細`,
+            bodyHtml: `
+              <div class="grid grid-cols-5 gap-2 text-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div>
+                  <div class="text-[11px] text-slate-500">人數</div>
+                  <div class="text-base font-bold text-slate-900 tabular-nums">${item.count}</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-500">總分</div>
+                  <div class="text-base font-bold text-slate-900 tabular-nums">${item.count > 0 ? item.total : '—'}</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-500">平均</div>
+                  <div class="text-base font-bold text-indigo-700 tabular-nums">${item.avg !== null ? item.avg.toFixed(2) : '—'}</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-500">最高</div>
+                  <div class="text-base font-bold text-emerald-700 tabular-nums">${item.maxScore !== null ? item.maxScore : '—'}</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-500">最低</div>
+                  <div class="text-base font-bold text-amber-700 tabular-nums">${item.minScore !== null ? item.minScore : '—'}</div>
+                </div>
+              </div>
+              <div class="max-h-64 overflow-y-auto px-1">${detailRows}</div>
+            `,
+            buttons: [{ label: '關閉', variant: 'primary', onClick: closeModal }]
+          });
+        });
+
+        // 清除單一座號評分（真正同步雲端）
+        document.getElementById('submissionStatusGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-status-seat]');
+          if (!btn) return;
+          const seatStr = btn.dataset.statusSeat;
+          if (!state.submissions[seatStr]) return;
+          const student = state.roster.find(s => String(s.seat) === seatStr);
+          const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+
+          openModal({
+            title: '清除單筆評分紀錄',
+            bodyHtml: `<p>確定要清除 <span class="font-bold text-slate-900">${padSeat(seatStr)}號 ${escapeHtml(student ? student.name : '')}</span> 的評分紀錄${hasCloud ? '（同步從 Google 試算表移除）' : ''}，讓該學生重新填寫嗎？</p>`,
+            buttons: [
+              { label: '取消', variant: 'secondary', onClick: closeModal },
+              {
+                label: '確認清除',
+                variant: 'danger',
+                onClick: async (btnEl) => {
+                  btnEl.disabled = true;
+                  btnEl.textContent = '清除中…';
+                  const res = await cloudDeleteSubmission(seatStr);
+                  if (!res.ok) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = '確認清除';
+                    showToast(`清除雲端紀錄失敗：${res.error}`, 'error');
+                    return;
+                  }
+                  delete state.submissions[seatStr];
+                  saveState();
+                  closeModal();
+                  renderTeacherResults();
+                  updateQrProjectionProgress();
+                  showToast(`已清除 ${padSeat(seatStr)} 號的評分紀錄`);
+                }
+              }
+            ]
+          });
+        });
+
+        // 儲存活動標題
+        document.getElementById('btnSaveClassTitle').addEventListener('click', async () => {
+          const val = document.getElementById('classTitleInput').value.trim();
+          if (!val) {
+            showToast('標題不可為空白', 'error');
+            return;
+          }
+          state.classTitle = val;
+          saveState();
+          document.getElementById('headerClassLabel').textContent = state.classTitle;
+          const res = await cloudPushRoster();
+          showToast(res.ok ? '已更新活動標題並同步至試算表' : '已更新評分活動標題');
+        });
+
+        // 上傳 CSV 檔案
+        document.getElementById('csvFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            document.getElementById('batchImportInput').value = String(reader.result || '');
+            showToast('已讀取檔案內容，請點選「覆蓋匯入名單」或「加入現有名單」', 'info');
+          };
+          reader.readAsText(file, 'UTF-8');
+          e.target.value = '';
+        });
+
+        // 覆蓋匯入名單
+        document.getElementById('btnImportReplace').addEventListener('click', async () => {
+          const raw = document.getElementById('batchImportInput').value;
+          const parsed = parseRosterText(raw);
+          if (parsed.length === 0) {
+            showToast('無法解析名單，請確認格式為「座號, 姓名, 幹部名稱」', 'error');
+            return;
+          }
+          const map = new Map();
+          parsed.forEach(item => map.set(item.seat, item));
+          state.roster = Array.from(map.values()).sort((a, b) => a.seat - b.seat);
+          state.submissions = {};
+          state.currentStudentSeat = null;
+          saveState();
+          document.getElementById('batchImportInput').value = '';
+          renderTeacherRoster();
+          if (window.lucide) lucide.createIcons();
+
+          const res = await cloudPushRoster({ clearSubmissions: true });
+          showToast(res.ok
+            ? `已覆蓋匯入 ${state.roster.length} 位學生並同步寫入試算表（舊評分已歸零）`
+            : `已成功覆蓋匯入 ${state.roster.length} 位學生名單`);
+        });
+
+        // 加入現有名單
+        document.getElementById('btnImportAppend').addEventListener('click', async () => {
+          const raw = document.getElementById('batchImportInput').value;
+          const parsed = parseRosterText(raw);
+          if (parsed.length === 0) {
+            showToast('無法解析名單，請確認格式為「座號, 姓名, 幹部名稱」', 'error');
+            return;
+          }
+          const map = new Map(state.roster.map(s => [s.seat, s]));
+          parsed.forEach(item => map.set(item.seat, item));
+          state.roster = Array.from(map.values()).sort((a, b) => a.seat - b.seat);
+          saveState();
+          document.getElementById('batchImportInput').value = '';
+          renderTeacherRoster();
+          if (window.lucide) lucide.createIcons();
+
+          const res = await cloudPushRoster();
+          showToast(res.ok
+            ? `已更新/加入 ${parsed.length} 筆學生資料並同步至試算表`
+            : `已更新/加入 ${parsed.length} 筆學生資料`);
+        });
+
+        // 單筆新增學生
+        document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const seat = parseInt(document.getElementById('addSeat').value, 10);
+          const name = document.getElementById('addName').value.trim();
+          const role = document.getElementById('addRole').value.trim();
+          if (!Number.isFinite(seat) || seat <= 0 || !name || !role) return;
+
+          const existingIdx = state.roster.findIndex(s => s.seat === seat);
+          if (existingIdx >= 0) {
+            state.roster[existingIdx] = { seat, name, role };
+          } else {
+            state.roster.push({ seat, name, role });
+          }
+          saveState();
+          e.target.reset();
+          renderTeacherRoster();
+          if (window.lucide) lucide.createIcons();
+
+          const res = await cloudPushRoster();
+          showToast(res.ok
+            ? `已儲存 ${padSeat(seat)} 號 ${name}（${role}）並同步至試算表`
+            : `已儲存 ${padSeat(seat)} 號 ${name}（${role}）`);
+        });
+
+        // 名單行內修改幹部與刪除學生
+        document.getElementById('rosterTableBody').addEventListener('change', async (e) => {
+          const input = e.target.closest('input[data-edit-role-seat]');
+          if (!input) return;
+          const seat = Number(input.dataset.editRoleSeat);
+          const newRole = input.value.trim();
+          const student = state.roster.find(s => s.seat === seat);
+          if (student && newRole) {
+            student.role = newRole;
+            saveState();
+            const res = await cloudPushRoster();
+            showToast(res.ok ? `已更新 ${student.name} 的幹部名稱並同步至試算表` : `已更新 ${student.name} 的幹部名稱`);
+          } else if (student) {
+            input.value = student.role;
+          }
+        });
+
+        document.getElementById('rosterTableBody').addEventListener('click', async (e) => {
+          const btn = e.target.closest('button[data-delete-seat]');
+          if (!btn) return;
+          const seat = Number(btn.dataset.deleteSeat);
+          state.roster = state.roster.filter(s => s.seat !== seat);
+          delete state.submissions[String(seat)];
+          saveState();
+          renderTeacherRoster();
+          if (window.lucide) lucide.createIcons();
+
+          await cloudPushRoster();
+          await cloudDeleteSubmission(String(seat));
+          showToast(`已刪除 ${padSeat(seat)} 號`);
+        });
+
+        // 重載範例名單
+        document.getElementById('btnLoadSampleRoster').addEventListener('click', async () => {
+          state.roster = DEFAULT_ROSTER.map(s => ({ ...s }));
+          state.submissions = {};
+          state.currentStudentSeat = null;
+          saveState();
+          renderTeacherRoster();
+          if (window.lucide) lucide.createIcons();
+          await cloudPushRoster({ clearSubmissions: true });
+          showToast('已載入預設 10 人班級範例名單');
+        });
+
+        // 清空名單
+        document.getElementById('btnClearRoster').addEventListener('click', () => {
+          openModal({
+            title: '確認清空班級名單？',
+            bodyHtml: '<p>清空名單將同時清除現有的評分紀錄（含雲端試算表），確定要繼續嗎？</p>',
+            buttons: [
+              { label: '取消', variant: 'secondary', onClick: closeModal },
+              {
+                label: '確認清空',
+                variant: 'danger',
+                onClick: async () => {
+                  state.roster = [];
+                  state.submissions = {};
+                  state.currentStudentSeat = null;
+                  saveState();
+                  closeModal();
+                  renderTeacherRoster();
+                  await cloudPushRoster({ clearSubmissions: true });
+                  showToast('已清空名單');
+                }
+              }
+            ]
+          });
+        });
+
+        // 同步設定分頁：儲存並從試算表拉取（保護試算表內既有名單不被覆蓋）
+        document.getElementById('btnSaveSyncConfig').addEventListener('click', async () => {
+          const url = normalizeSyncUrl(document.getElementById('syncEndpointInput').value);
+          if (!url || !url.startsWith('https://')) {
+            showToast('請輸入有效的 https:// 同步端點網址（結尾通常為 /exec）', 'error');
+            return;
+          }
+          state.syncUrl = url;
+          state.syncUrlSource = 'manual';
+          state.autoPoll = document.getElementById('toggleAutoPoll').checked;
+          saveState();
+          renderAll();
+
+          const pulled = await cloudPullAll(true);
+          if (pulled) {
+            showToast('連線成功！已從 Google 試算表載入最新名單與評分。');
+            renderTeacherSyncTab();
+          } else {
+            showToast('已儲存網址，但無法讀取雲端資料（請確認部署時「誰可以存取」已選「任何人」）', 'error');
+          }
+        });
+
+        document.getElementById('btnDisableSync').addEventListener('click', () => {
+          state.syncUrl = '';
+          state.syncUrlSource = 'manual';
+          state.syncStatus = 'idle';
+          saveState();
+          renderAll();
+          showToast('已切換回單機模式');
+        });
+
+        document.getElementById('toggleAutoPoll').addEventListener('change', (e) => {
+          state.autoPoll = e.target.checked;
+          saveState();
+          setupPolling();
+        });
+
+        // 設定步驟說明彈窗
+        document.getElementById('btnShowGasGuide').addEventListener('click', () => {
+          openModal({
+            title: '3 分鐘串接 Google 試算表雲端後端',
+            bodyHtml: `
+              <ol class="list-decimal list-inside space-y-2 text-slate-700 text-xs sm:text-sm leading-relaxed">
+                <li>新增一份 <strong>Google 試算表</strong>，點選上方選單「<strong>擴充功能 → Apps Script</strong>」。</li>
+                <li>清空原有程式，貼入本專案資料夾內的 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">gas_backend.gs</code> 全部內容並按儲存。</li>
+                <li>上方函式選單切換成 <code class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-semibold">testSetup</code> 並按「<strong>▷ 執行</strong>」完成 Google 授權與自動建立 5 個工作表。</li>
+                <li>點選右上角「<strong>部署 → 新增部署作業 → 網頁應用程式</strong>」，<strong>執行身分選「我」</strong>、<strong>誰可以存取選「任何人」</strong>。</li>
+                <li>複製產生的 <code class="bg-slate-100 px-1.5 py-0.5 rounded">/exec</code> 網址，貼入本頁網址欄或 <code class="bg-slate-100 px-1.5 py-0.5 rounded">config.js</code> 即可啟用全班平板即時彙整！</li>
+              </ol>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+                <strong>雙向同步提示：</strong>您可直接將全班座號、姓名、幹部貼在試算表的「班級名單與幹部」分頁，再回網頁點「從雲端拉取」；學生每交一份，試算表的「幹部成績彙整總表」與「互評給分矩陣」也會同步自動更新！
+              </div>
+            `,
+            buttons: [{ label: '我知道了', variant: 'primary', onClick: closeModal }]
+          });
+        });
+
+        // 離線平板代碼匯整（同步寫入雲端並更新統計表）
+        document.getElementById('btnMergeCodes').addEventListener('click', async () => {
+          const raw = document.getElementById('mergeCodesInput').value.trim();
+          if (!raw) {
+            showToast('請先貼上學生回傳的評分代碼', 'error');
+            return;
+          }
+          const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const mergedItems = [];
+          lines.forEach(line => {
+            try {
+              const obj = JSON.parse(line);
+              if (obj && obj.seat && obj.scores && typeof obj.scores === 'object') {
+                const subAt = obj.submittedAt || new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+                state.submissions[String(obj.seat)] = {
+                  submittedAt: subAt,
+                  scores: obj.scores
+                };
+                mergedItems.push({ seat: obj.seat, submittedAt: subAt, scores: obj.scores });
+              }
+            } catch (err) {
+              // 略過無效行
+            }
+          });
+
+          if (mergedItems.length > 0) {
+            saveState();
+            document.getElementById('mergeCodesInput').value = '';
+            const res = await cloudMergeSubmissions(mergedItems);
+            renderTeacherResults();
+            showToast(res.ok && !res.offline
+              ? `已合併 ${mergedItems.length} 位學生評分並同步寫入 Google 試算表！`
+              : `已成功合併 ${mergedItems.length} 位學生的平板評分！`);
+          } else {
+            showToast('無法解析評分代碼，請確認格式是否完整', 'error');
+          }
+        });
+
+        // 教師 PIN 碼設定
+        document.getElementById('btnSavePin').addEventListener('click', () => {
+          state.teacherPin = document.getElementById('teacherPinInput').value.trim();
+          state.teacherUnlocked = true;
+          saveState();
+          showToast(state.teacherPin ? '已設定教師端 PIN 碼保護' : '已解除教師端 PIN 碼鎖定');
+        });
+
+        // 複製學生專用連結
+        document.getElementById('btnCopyStudentLink').addEventListener('click', () => {
+          copyTextToClipboard(buildStudentShareUrl().url);
+        });
+
+        // 立即開啟學生作答模式
+        document.getElementById('btnLaunchTabletMode').addEventListener('click', () => {
+          state.teacherUnlocked = false;
+          state.mode = 'student';
+          state.currentStudentSeat = null;
+          renderAll();
+          showToast('已進入學生平板作答模式', 'info');
+        });
+
+        // 學生座號登入
+        document.getElementById('studentLoginForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const seat = parseInt(document.getElementById('loginSeatInput').value, 10);
+          if (!Number.isFinite(seat)) return;
+          attemptStudentLogin(seat);
+        });
+
+        document.getElementById('quickSeatList').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-quick-seat]');
+          if (!btn) return;
+          const seat = Number(btn.dataset.quickSeat);
+          document.getElementById('loginSeatInput').value = seat;
+          attemptStudentLogin(seat);
+        });
+
+        // 學生切換座號
+        document.getElementById('btnStudentLogout').addEventListener('click', () => {
+          state.currentStudentSeat = null;
+          state.draftScores = {};
+          document.getElementById('loginSeatInput').value = '';
+          renderStudentView();
+        });
+
+        // 學生點選分數按鈕
+        document.getElementById('scoringListContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-score-target]');
+          if (!btn) return;
+          const targetSeat = btn.dataset.scoreTarget;
+          const val = Number(btn.dataset.scoreVal);
+          state.draftScores[targetSeat] = val;
+          renderStudentScoringList();
+        });
+
+        // 跳至下一位未評分同學
+        document.getElementById('btnJumpUnrated').addEventListener('click', () => {
+          const targets = getTargetStudentsForRater(state.currentStudentSeat);
+          const firstUnrated = targets.find(t => typeof state.draftScores[String(t.seat)] !== 'number');
+          if (firstUnrated) {
+            const card = document.getElementById(`score-card-${firstUnrated.seat}`);
+            if (card) {
+              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              card.classList.add('ring-2', 'ring-amber-400');
+              setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400'), 1400);
+            }
+          }
+        });
+
+        // 送出評分按鈕
+        document.getElementById('btnSubmitEvaluation').addEventListener('click', () => {
+          const targets = getTargetStudentsForRater(state.currentStudentSeat);
+          const unrated = targets.filter(t => typeof state.draftScores[String(t.seat)] !== 'number');
+          if (unrated.length > 0) {
+            showToast(`還有 ${unrated.length} 位同學尚未給分，請完成後再送出`, 'error');
+            const card = document.getElementById(`score-card-${unrated[0].seat}`);
+            if (card) {
+              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              card.classList.add('ring-2', 'ring-rose-400');
+              setTimeout(() => card.classList.remove('ring-2', 'ring-rose-400'), 1500);
+            }
+            return;
+          }
+
+          const rater = state.roster.find(s => s.seat === state.currentStudentSeat);
+          const previewList = targets.map(t => `
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0 text-xs sm:text-sm">
+              <span><strong class="tabular-nums mr-1.5">${padSeat(t.seat)}號</strong>${escapeHtml(t.name)}（${escapeHtml(t.role)}）</span>
+              <span class="font-bold text-indigo-700 tabular-nums">${state.draftScores[String(t.seat)]} 分</span>
+            </div>`).join('');
+
+          openModal({
+            title: '確認送出互評分數？',
+            bodyHtml: `
+              <p class="text-slate-600">請確認以下 <strong class="text-slate-900">${targets.length} 位幹部</strong>的給分，送出後將即時傳送至教師端彙整：</p>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 max-h-60 overflow-y-auto">${previewList}</div>
+            `,
+            buttons: [
+              { label: '返回修改', variant: 'secondary', onClick: closeModal },
+              {
+                label: '確認送出',
+                variant: 'primary',
+                onClick: async (confirmBtn) => {
+                  if (isSubmitting) return;
+                  isSubmitting = true;
+                  confirmBtn.disabled = true;
+                  confirmBtn.textContent = '傳送中，請稍候…';
+
+                  const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+                  const submissionObj = {
+                    submittedAt: nowStr,
+                    scores: { ...state.draftScores }
+                  };
+                  const raterSeatStr = String(state.currentStudentSeat);
+                  state.lastSubmittedCode = JSON.stringify({
+                    seat: state.currentStudentSeat,
+                    submittedAt: nowStr,
+                    scores: submissionObj.scores
+                  });
+
+                  const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+                  const syncRes = await cloudPushSubmission(raterSeatStr, submissionObj);
+
+                  isSubmitting = false;
+                  closeModal();
+
+                  if (hasCloud && !syncRes.synced) {
+                    // 上傳失敗：保留暫存與重試資訊，不假裝上傳成功
+                    state.lastPendingUpload = {
+                      seatStr: raterSeatStr,
+                      raterName: rater.name,
+                      targetCount: targets.length,
+                      submissionObj,
+                      errorMsg: syncRes.error || '網路連線中斷，請點擊重新傳送'
+                    };
+                    state.lastUploadSynced = false;
+                    // 若為「已鎖定不允許重複提交」，不存入本機覆蓋
+                    if (syncRes.code !== 'ALREADY_SUBMITTED') {
+                      state.submissions[raterSeatStr] = submissionObj;
+                      saveState();
+                    }
+                    state.currentStudentSeat = 'COMPLETED';
+                    state.draftScores = {};
+                    renderStudentView();
+                    if (window.lucide) lucide.createIcons();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    showToast('上傳未成功，請點擊畫面上的「立即重新傳送」', 'error');
+                    return;
+                  }
+
+                  // 成功（雲端同步成功 或 單機儲存完成）
+                  if (syncRes.submittedAt) {
+                    submissionObj.submittedAt = syncRes.submittedAt;
+                  }
+                  state.submissions[raterSeatStr] = submissionObj;
+                  state.lastPendingUpload = null;
+                  state.lastUploadSynced = Boolean(syncRes.synced);
+                  saveState();
+
+                  const syncMsg = syncRes.synced
+                    ? '分數已透過雲端即時寫入老師的 Google 試算表完成彙整。'
+                    : '分數已儲存於本機並產生離線評分代碼，教師端可直接統計或匯整。';
+                  document.getElementById('completeSummaryText').textContent =
+                    `${padSeat(rater.seat)}號 ${rater.name} 已完成 ${targets.length} 位幹部的評分。${syncMsg}`;
+
+                  state.currentStudentSeat = 'COMPLETED';
+                  state.draftScores = {};
+                  renderStudentView();
+                  if (window.lucide) lucide.createIcons();
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  showToast(syncRes.synced ? '評分已成功傳送到老師端！' : '評分已完成並儲存在本機');
+                }
+              }
+            ]
+          });
+        });
+
+        // 斷線補傳重試按鈕
+        document.getElementById('btnRetryCloudUpload').addEventListener('click', async () => {
+          const pending = state.lastPendingUpload;
+          if (!pending) return;
+          const btn = document.getElementById('btnRetryCloudUpload');
+          btn.disabled = true;
+          btn.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin-slow"></span><span>重新傳送中…</span>';
+
+          const res = await cloudPushSubmission(pending.seatStr, pending.submissionObj);
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>立即重新傳送至老師端</span>';
+
+          if (res.synced) {
+            if (res.submittedAt) pending.submissionObj.submittedAt = res.submittedAt;
+            state.submissions[pending.seatStr] = pending.submissionObj;
+            state.lastPendingUpload = null;
+            state.lastUploadSynced = true;
+            saveState();
+            document.getElementById('completeSummaryText').textContent =
+              `${padSeat(pending.seatStr)}號 ${pending.raterName} 已完成 ${pending.targetCount} 位幹部的評分。分數已補傳成功並寫入老師的 Google 試算表！`;
+            renderStudentCompleteScreen();
+            if (window.lucide) lucide.createIcons();
+            showToast('補傳成功！分數已送到老師端！');
+          } else {
+            pending.errorMsg = res.error || '仍無法連線，請檢查 Wi-Fi 或複製下方離線代碼交給老師';
+            document.getElementById('retryErrorDetail').textContent = pending.errorMsg;
+            if (window.lucide) lucide.createIcons();
+            showToast(`重新傳送仍失敗：${pending.errorMsg}`, 'error');
+          }
+        });
+
+        // 複製離線代碼
+        document.getElementById('btnCopySubmissionCode').addEventListener('click', () => {
+          if (state.lastSubmittedCode) {
+            copyTextToClipboard(state.lastSubmittedCode);
+          }
+        });
+
+        // 完成頁動作
+        document.getElementById('btnNextStudent').addEventListener('click', () => {
+          state.currentStudentSeat = null;
+          state.lastPendingUpload = null;
+          document.getElementById('loginSeatInput').value = '';
+          renderStudentView();
+          if (window.lucide) lucide.createIcons();
+          if (normalizeSyncUrl(state.syncUrl)) {
+            cloudPullAll(true);
+          }
+        });
+
+        document.getElementById('btnGoTeacherAfterSubmit').addEventListener('click', () => {
+          state.currentStudentSeat = null;
+          switchToTeacherMode();
+        });
+
+        // Modal 關閉
+        document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+        document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) closeModal();
+        });
+      }
+
+      // ---------- 系統初始化 ----------
+      window.addEventListener('DOMContentLoaded', async () => {
+        loadState();
+
+        const params = new URLSearchParams(window.location.search);
+        const syncParam = normalizeSyncUrl(params.get('sync'));
+        if (syncParam && syncParam.startsWith('https://')) {
+          state.syncUrl = syncParam;
+          state.syncUrlSource = 'param';
+          saveState();
+        }
+
+        const modeParam = (params.get('mode') || '').toLowerCase();
+        if (window.location.hash === '#/student' || modeParam === 'student') {
+          state.mode = 'student';
+        } else if (window.location.hash === '#/teacher' || modeParam === 'teacher') {
+          state.mode = 'teacher';
+        }
+
+        bindEvents();
+
+        const hasCloud = Boolean(normalizeSyncUrl(state.syncUrl));
+        if (hasCloud && state.mode === 'student') {
+          // 學生平板開啟時先顯示載入畫面，避免閃現預設範例名單
+          state.initialCloudLoading = true;
+          renderAll();
+          await cloudPullAll(true);
+          state.initialCloudLoading = false;
+          renderAll();
+        } else {
+          renderAll();
+          if (hasCloud) {
+            cloudPullAll(true);
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
