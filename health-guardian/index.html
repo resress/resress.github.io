@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="走進冒險地圖，挑戰怪物、複習三年級健康原卷題目。">
+  <title>健康守護隊</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffd06c' d='M5 4h22v15l-11 9L5 19z'/%3E%3Cpath fill='%23234440' d='M14 8h4v4h4v4h-4v4h-4v-4h-4v-4h4z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="question-banks.js"></script>
+  <script defer src="art-assets.js"></script>
+  <script defer src="world.js"></script>
+  <script defer src="rules.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand">
+        <span class="crest" aria-hidden="true">✚</span>
+        <div><p class="eyebrow">三年級 · 健康冒險 RPG</p><h1>健康守護隊</h1></div>
+      </div>
+      <nav class="toolbar" aria-label="冒險選單">
+        <button id="map-button" type="button"><span aria-hidden="true">▧</span> 關卡地圖</button>
+        <button id="retry-button" type="button"><span aria-hidden="true">↻</span> 錯題營地 <span id="retry-badge" class="badge" hidden></span></button>
+        <button id="bag-button" type="button"><span aria-hidden="true">◈</span> 背包</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="stats" aria-label="角色與冒險進度">
+        <div class="stat level-stat">
+          <div class="stat-icon level-icon" aria-hidden="true">✦</div>
+          <div class="stat-info">
+            <div class="stat-line"><span>守護者等級</span><strong id="level">Lv.1</strong></div>
+            <progress id="xp-bar" aria-label="本級經驗進度" max="50" value="0"></progress>
+            <small id="xp">0 / 50 XP</small>
+          </div>
+        </div>
+        <div class="stat heart-stat"><div class="stat-info"><span>愛心</span><strong id="hearts" aria-label="5 顆愛心，共 5 顆">♥ ♥ ♥ ♥ ♥</strong></div></div>
+        <div class="stat"><div class="stat-icon gold-icon" aria-hidden="true">●</div><div class="stat-info"><span>金幣</span><strong id="gold">0</strong></div></div>
+        <div class="stat"><div class="stat-icon book-icon" aria-hidden="true">▤</div><div class="stat-info"><span>全卷已作答</span><strong id="coverage">0 / 96</strong></div></div>
+      </section>
+
+      <div class="adventure-grid">
+        <section class="game-panel" aria-labelledby="stage-title">
+          <header class="stage-heading"><div><p id="stage-kicker" class="eyebrow">冒險地圖</p><h2 id="stage-title">守護者集合</h2></div><span id="stage-tag" class="stage-tag">第一章</span></header>
+          <div class="world-frame">
+            <canvas id="world" width="640" height="400" role="img" aria-label="健康守護隊冒險地圖"></canvas>
+            <div class="start-screen" id="start-screen">
+              <div class="start-card">
+                <div class="start-icon" aria-hidden="true">✚</div>
+                <p class="eyebrow">歡迎，守護者</p>
+                <h2>選一位冒險夥伴</h2>
+                <p>選好角色，一起出發複習健康知識。</p>
+                <div id="character-choices" class="character-choices" role="group" aria-label="選擇冒險角色"></div>
+                <button id="start-button" type="button" class="primary" disabled>準備冒險素材中…</button>
+              </div>
+            </div>
+          </div>
+          <div class="world-caption"><span id="world-hint">方向鍵或平板方向盤移動</span><span class="key-label"><kbd>空白鍵</kbd> 互動</span></div>
+        </section>
+
+        <aside class="side-panel" aria-label="任務與移動控制">
+          <section class="quest-card" aria-labelledby="quest-title">
+            <div class="quest-header"><span class="eyebrow">守護者手冊</span><span id="quest-count" class="stage-tag">0 / 5</span></div>
+            <h2 id="quest-title">本關任務</h2>
+            <p id="quest-tip">可以自由選擇怪物的挑戰順序。</p>
+            <div id="quest-track" class="quest-track" aria-label="本關怪物進度"></div>
+            <div class="quest-legend"><span><i class="legend-monster"></i> 任意怪物</span><span><i class="legend-shop"></i> 商店</span><span><i class="legend-exit"></i> 出口</span><span><i class="legend-boss"></i> 大 BOSS</span></div>
+          </section>
+
+          <section class="control-card" aria-label="平板方向盤">
+            <p class="eyebrow">移動與互動</p>
+            <div class="controls">
+              <div class="dpad" aria-label="方向按鈕">
+                <button type="button" data-move="up" aria-label="向上走">▲</button>
+                <button type="button" data-move="left" aria-label="向左走">◀</button>
+                <div class="dpad-core" aria-hidden="true">✦</div>
+                <button type="button" data-move="right" aria-label="向右走">▶</button>
+                <button type="button" data-move="down" aria-label="向下走">▼</button>
+              </div>
+              <div class="action-box"><button id="action-button" type="button" class="primary" disabled>靠近互動</button><small>走近目標再按互動</small></div>
+            </div>
+          </section>
+          <p id="save-notice" class="save-note">◆ 進度會記在這個瀏覽器</p>
+        </aside>
+      </div>
+      <p id="toast" class="toast" role="status" aria-live="polite"></p>
+      <noscript><p class="load-error">請開啟瀏覽器的 JavaScript，才能開始冒險。</p></noscript>
+      <p id="load-error" class="load-error" role="alert" hidden></p>
+    </main>
+  </div>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="panel-inner">
+      <header class="panel-head"><div><p id="panel-kicker" class="eyebrow"></p><h2 id="panel-title"></h2></div><form method="dialog"><button class="close" aria-label="關閉視窗">×</button></form></header>
+      <div id="panel-body" class="panel-body"></div>
+    </div>
+  </dialog>
+</body>
+</html>

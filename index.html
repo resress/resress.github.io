@@ -208,7 +208,7 @@
         <!-- 快速統計卡 -->
         <div class="grid grid-cols-2 gap-3 w-full md:w-auto shrink-0">
           <div class="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center">
-            <div class="text-2xl font-black text-amber-300" id="totalToolsCount">18</div>
+            <div class="text-2xl font-black text-amber-300" id="totalToolsCount">22</div>
             <div class="text-xs font-medium text-emerald-100">精選工具總數</div>
           </div>
           <div class="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center">
@@ -227,7 +227,7 @@
         <button onclick="setCategory('all')" data-cat="all" class="cat-btn px-4 py-2 rounded-xl bg-emerald-600 text-white shadow-sm font-bold transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-shapes"></i>
           <span>全部項目</span>
-          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-white/20" id="badge-all">19</span>
+          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-white/20" id="badge-all">22</span>
         </button>
         <button onclick="setCategory('games')" data-cat="games" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-gamepad text-amber-500"></i>
@@ -247,7 +247,7 @@
         <button onclick="setCategory('comprehensive')" data-cat="comprehensive" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-person-running text-amber-500"></i>
           <span>健體綜合</span>
-          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500" id="badge-comprehensive">3</span>
+          <span class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500" id="badge-comprehensive">4</span>
         </button>
         <button onclick="setCategory('management')" data-cat="management" class="cat-btn px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center space-x-1.5 shrink-0">
           <i class="fa-solid fa-clipboard-list text-purple-500"></i>
@@ -700,6 +700,19 @@
         badge: "段考必備 📋"
       },
       {
+        id: "health-guardian",
+        title: "健康守護隊",
+        subtitle: "三年級健康冒險 RPG · 18 關原卷題庫、裝備換裝與大 BOSS 挑戰",
+        file: "health-guardian/index.html",
+        category: "comprehensive",
+        icon: "fa-shield-heart",
+        gradient: "from-emerald-500 via-teal-600 to-cyan-700",
+        shadow: "shadow-emerald-500/20",
+        desc: "走進手繪冒險地圖複習三年級健康知識！自由選擇男女冒險家、探索 18 關與 6 大怪物家族、收集金幣換裝升級、挑戰錯題營地與大 BOSS，並可獲得 SSS～D 通關評價！",
+        tags: ["三年級健康", "健康RPG", "18關冒險", "錯題營地", "裝備換裝", "原卷複習"],
+        badge: "🛡️ 全新 RPG ✚"
+      },
+      {
         id: "zonghe-3a-quiz",
         title: "綜合活動三上：五單元闖關測驗",
         subtitle: "115 國小三年級上學期 · 25 是非＋25 選擇雲端自動記分",
@@ -971,11 +984,12 @@
       cyan: { gradient: "from-cyan-500 to-blue-600", shadow: "shadow-cyan-500/20" }
     };
 
-        const STORAGE_TOOLS_KEY = 'classroom_hub_tools_v11';
+        const STORAGE_TOOLS_KEY = 'classroom_hub_tools_v12';
 
     // 從 LocalStorage 載入工具資料 (依序相容舊版本)
     let toolsData = JSON.parse(
       localStorage.getItem(STORAGE_TOOLS_KEY) ||
+      localStorage.getItem('classroom_hub_tools_v11') ||
       localStorage.getItem('classroom_hub_tools_v10') ||
       localStorage.getItem('classroom_hub_tools_v9') ||
       localStorage.getItem('classroom_hub_tools_v8') ||
@@ -988,12 +1002,12 @@
     if (!toolsData || !Array.isArray(toolsData) || toolsData.length === 0) {
       toolsData = JSON.parse(JSON.stringify(initialDefaultTools));
     } else {
-      // 若已有自訂清單，強制將《校園機關維修隊》與《綜合活動三上：五單元闖關測驗》置頂於前排
+      // 若已有自訂清單，強制將最新上架工具置頂於前排
       const foundIdx = toolsData.findIndex(t => t.id === 'campus-mechanic');
       const mechanicDef = initialDefaultTools.find(t => t.id === 'campus-mechanic');
       if (foundIdx === -1) {
         if (mechanicDef) toolsData.splice(1, 0, mechanicDef);
-      } else if (foundIdx > 3) {
+      } else if (foundIdx > 4) {
         const [item] = toolsData.splice(foundIdx, 1);
         toolsData.splice(1, 0, item);
       }
@@ -1002,9 +1016,18 @@
       const zongheDef = initialDefaultTools.find(t => t.id === 'zonghe-3a-quiz');
       if (zongheIdx === -1) {
         if (zongheDef) toolsData.splice(1, 0, zongheDef);
-      } else if (zongheIdx > 2) {
+      } else if (zongheIdx > 3) {
         const [zItem] = toolsData.splice(zongheIdx, 1);
         toolsData.splice(1, 0, zItem);
+      }
+
+      const healthIdx = toolsData.findIndex(t => t.id === 'health-guardian');
+      const healthDef = initialDefaultTools.find(t => t.id === 'health-guardian');
+      if (healthIdx === -1) {
+        if (healthDef) toolsData.splice(1, 0, healthDef);
+      } else if (healthIdx > 2) {
+        const [hItem] = toolsData.splice(healthIdx, 1);
+        toolsData.splice(1, 0, hItem);
       }
     }
 
@@ -1020,6 +1043,10 @@
       if (t.id === 'zonghe-3a-quiz') {
         t.file = 'zonghe-3a/index.html';
         t.badge = '🌟 全新測驗 🎯';
+      }
+      if (t.id === 'health-guardian') {
+        t.file = 'health-guardian/index.html';
+        t.badge = '🛡️ 全新 RPG ✚';
       }
     });
 
